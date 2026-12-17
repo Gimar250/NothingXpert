@@ -82,7 +82,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         try {
-            prefs = getSharedPreferences("${HookEntry.MODULE_PKG}_preferences", Context.MODE_PRIVATE)
+            prefs = AppPrefs.get(this)
         } catch (e: Exception) {
             prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         }

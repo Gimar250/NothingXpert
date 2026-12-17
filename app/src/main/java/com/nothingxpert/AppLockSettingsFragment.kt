@@ -33,7 +33,7 @@ class AppLockSettingsFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
-            prefs = requireContext().getSharedPreferences("${MODULE_PKG}_preferences", Context.MODE_PRIVATE)
+            prefs = AppPrefs.get(requireContext())
         } catch (e: Exception) {
             prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
         }

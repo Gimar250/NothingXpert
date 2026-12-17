@@ -21,6 +21,7 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
     private val hooks = listOf(
         KeyguardHooks(),
         VolumeHooks(),
+        PowerButtonHooks(),
         PlugWakeHooks(),
         SecureFlagHooks(),
         NavbarHooks(),
@@ -192,6 +193,7 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
     
     companion object {
         const val MODULE_PKG = "com.nothingxpert"
+        const val ACTION_KEY_ACTIONS_CHANGED = "com.nothingxpert.action.KEY_ACTIONS_CHANGED"
         const val SYSTEMUI_PKG = "com.android.systemui"
         const val GBOARD_PKG = "com.google.android.inputmethod.latin"
         const val ACTION_IME_BAR_TOGGLED = "com.nothingxpert.action.IME_BAR_TOGGLED"

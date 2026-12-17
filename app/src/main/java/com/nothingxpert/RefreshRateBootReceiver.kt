@@ -48,10 +48,7 @@ class RefreshRateBootReceiver : BroadcastReceiver() {
 
     private fun readPrefs(context: Context): String? {
         return try {
-            val prefs = context.getSharedPreferences(
-                "${context.packageName}_preferences",
-                Context.MODE_PRIVATE
-            )
+            val prefs = AppPrefs.get(context)
             if (!prefs.contains(RefreshRateController.PREF_MAX_REFRESH_RATE)) return null
             RefreshRateController.normalize(
                 prefs.getString(

@@ -16,7 +16,7 @@ abstract class BaseActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Apply AMOLED theme if enabled (must be before super.onCreate())
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val prefs = AppPrefs.get(this)
         if (prefs.getBoolean("pref_amoled_theme", false)) {
             setTheme(R.style.Theme_NothingXpert_Amoled)
         }

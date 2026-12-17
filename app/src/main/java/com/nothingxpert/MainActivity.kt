@@ -620,7 +620,7 @@ class MainActivity : BaseActivity() {
         val switchAmoled = findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.switch_amoled)
         val cardAmoled = findViewById<View>(R.id.card_amoled)
         
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val prefs = AppPrefs.get(this)
         switchAmoled.isChecked = prefs.getBoolean("pref_amoled_theme", false)
         
         val toggleListener = { _: View ->

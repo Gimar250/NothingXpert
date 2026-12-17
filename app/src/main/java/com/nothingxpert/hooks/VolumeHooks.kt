@@ -57,6 +57,7 @@ class VolumeHooks : BaseHook() {
                         val pm = XposedHelpers.getObjectField(pwm, "mPowerManager") as? PowerManager ?: return
                         val ctx = XposedHelpers.getObjectField(pwm, "mContext") as? Context
                         runnableContext = ctx
+                        KeyActions.registerReceiver(ctx)
                         if (handleVolumeForTracks(event, pm, ctx)) {
                             log("interceptBeforeQueueing consumed")
                             param.result = 0
@@ -154,7 +155,7 @@ class VolumeHooks : BaseHook() {
         if (configuredAction == ACTION_DEFAULT) return false
         
         val screenOff = !powerManager.isInteractive
-        if (!screenOff) return false
+        if (!screenOff && !KeyActions.applyWithScreenOn) return false
         
         if (isVolumeEventHandled(event)) return true
         markVolumeEventHandled(event)
@@ -269,13 +270,11 @@ class VolumeHooks : BaseHook() {
         lastHandledVolumeEventCode = event.keyCode
     }
     
-    private fun getVolumeUpAction() = getPreferenceString(PREF_VOLUME_UP_ACTION, "0").toIntOrNull() ?: ACTION_DEFAULT
-    private fun getVolumeDownAction() = getPreferenceString(PREF_VOLUME_DOWN_ACTION, "0").toIntOrNull() ?: ACTION_DEFAULT
+    private fun getVolumeUpAction() = KeyActions.volumeUp
+    private fun getVolumeDownAction() = KeyActions.volumeDown
     
     companion object {
         private const val PHONE_WINDOW_MANAGER_CLASS = "com.android.server.policy.PhoneWindowManager"
-        private const val PREF_VOLUME_UP_ACTION = "pref_volume_up_action"
-        private const val PREF_VOLUME_DOWN_ACTION = "pref_volume_down_action"
         private const val VOLUME_LONG_PRESS_DELAY_MS = 350L
         
         const val ACTION_NONE = -1

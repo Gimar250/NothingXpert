@@ -138,6 +138,23 @@
 			android:entryValues="@array/volume_action_values"
 			app:iconSpaceReserved="false" />
 
+		<com.nothingxpert.ui.preferences.MaterialListPreference
+			android:key="pref_power_hold_action"
+			android:title="@string/pref_power_hold_action_title"
+			android:summary="%s"
+			android:defaultValue="0"
+			android:entries="@array/power_action_entries"
+			android:entryValues="@array/power_action_values"
+			app:iconSpaceReserved="false" />
+
+		<com.nothingxpert.ui.preferences.MaterialSwitchPreference
+			android:key="pref_apply_remaps_screen_on"
+			android:title="@string/pref_apply_remaps_screen_on_title"
+			android:summaryOn="@string/pref_apply_remaps_screen_on_summary"
+			android:summaryOff="@string/pref_apply_remaps_screen_on_summary"
+			android:defaultValue="false"
+			app:iconSpaceReserved="false" />
+
 	</com.nothingxpert.ui.preferences.MaterialPreferenceCategory>
 
 </PreferenceScreen>

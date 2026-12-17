@@ -29,6 +29,7 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
         preferenceManager.sharedPreferencesName = "${requireContext().packageName}_preferences"
+        preferenceManager.setStorageDeviceProtected()
         setPreferencesFromResource(R.xml.preferences, rootKey)
         makePrefsReadable(requireContext())
         updateDepthStatus()

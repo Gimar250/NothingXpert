@@ -90,7 +90,7 @@ object LocaleHelper {
 
     private fun getDefaultPrefsOrNull(context: Context): SharedPreferences? {
         return try {
-            PreferenceManager.getDefaultSharedPreferences(context)
+            AppPrefs.get(context)
         } catch (_: IllegalStateException) {
             null
         } catch (_: Throwable) {

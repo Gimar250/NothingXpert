@@ -18,6 +18,7 @@ class StatusBarSettingsFragment : BasePreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.sharedPreferencesName = "${requireContext().packageName}_preferences"
         preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
+        preferenceManager.setStorageDeviceProtected()
         setPreferencesFromResource(R.xml.preferences_status_bar, rootKey)
         PreferenceUtils.fixPermissions(requireContext())
         PrefsUtil.ensurePrefsAccessible(requireContext())

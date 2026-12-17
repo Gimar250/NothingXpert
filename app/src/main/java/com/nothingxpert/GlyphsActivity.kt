@@ -97,7 +97,7 @@ class GlyphsActivity : BaseActivity() {
 
         private fun getModulePrefs(context: Context): SharedPreferences {
             return try {
-                context.getSharedPreferences("${HookEntry.MODULE_PKG}_preferences", Context.MODE_PRIVATE)
+                AppPrefs.get(context)
             } catch (_: Exception) {
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
             }

@@ -58,6 +58,7 @@ class MiscSettingsFragment : BasePreferenceFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.sharedPreferencesName = "${requireContext().packageName}_preferences"
         preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
+        preferenceManager.setStorageDeviceProtected()
         setPreferencesFromResource(R.xml.misc_preferences, rootKey)
         configureMaxRefreshRatePreference()
         configureCommunityWidgetLimitPreference()

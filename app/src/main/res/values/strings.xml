@@ -48,6 +48,11 @@
     <string name="app_lock_filter_locked">Showing locked apps only</string>
     <string name="pref_category_remap_buttons">Remap Buttons</string>
     <string name="pref_volume_up_action_title">Volume up long-press</string>
+    <string name="pref_power_hold_action_title">Power button long-press</string>
+    <string name="power_action_default">Default (assistant)</string>
+    <string name="power_action_power_menu">Power menu</string>
+    <string name="pref_apply_remaps_screen_on_title">Apply volume remaps with screen on</string>
+    <string name="pref_apply_remaps_screen_on_summary">Volume long-press actions also run while the screen is on (a short press still changes volume)</string>
     <string name="pref_volume_down_action_title">Volume down long-press</string>
 
     <!-- RAM monitor -->

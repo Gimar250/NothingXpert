@@ -43,6 +43,28 @@
         <item>7</item>
     </string-array>
 
+    <!-- Power long-press action entries -->
+    <string-array name="power_action_entries">
+        <item>@string/power_action_default</item>
+        <item>@string/power_action_power_menu</item>
+        <item>@string/volume_action_none</item>
+        <item>@string/volume_action_flashlight</item>
+        <item>@string/volume_action_play_pause</item>
+        <item>@string/volume_action_next</item>
+        <item>@string/volume_action_previous</item>
+    </string-array>
+
+    <!-- Power long-press action values -->
+    <string-array name="power_action_values">
+        <item>0</item>
+        <item>8</item>
+        <item>-1</item>
+        <item>1</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+    </string-array>
+
     <!-- Floating window size entries -->
     <string-array name="floating_window_size_entries">
         <item>@string/floating_window_size_small</item>
