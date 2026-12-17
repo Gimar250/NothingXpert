@@ -64,13 +64,6 @@
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
 
-        <com.nothingxpert.ui.preferences.MaterialSwitchPreference
-            android:key="pref_power_menu_hide_airplane"
-            android:title="@string/pref_power_menu_hide_airplane_title"
-            android:summaryOn="@string/pref_power_menu_hide_airplane_summary"
-            android:summaryOff="@string/pref_power_menu_hide_airplane_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false" />
 
         <com.nothingxpert.ui.preferences.MaterialSwitchPreference
             android:key="pref_power_menu_hide_lockdown"
