@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ndot57 has no Turkish glyphs: use the extended variant for Turkish. -->
+    <style name="Toolbar.TitleText" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/ndot77jpextended</item>
+        <item name="android:fontFamily">@font/ndot77jpextended</item>
+    </style>
+</resources>

@@ -114,7 +114,10 @@
     </style>
 
     <!-- Toolbar styles -->
-    <style name="Toolbar.TitleText" parent="TextAppearance.Material3.TitleLarge" />
+    <style name="Toolbar.TitleText" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/ndot57</item>
+        <item name="android:fontFamily">@font/ndot57</item>
+    </style>
 
     <!-- The one toolbar recipe for sub-screens: paddings, nav icon and title styling. -->
     <style name="Widget.NothingXpert.Toolbar" parent="Widget.Material3.Toolbar">
