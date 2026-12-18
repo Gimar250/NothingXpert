@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">NothingXpert</string>
     <string name="xposed_description">NothingOS kilit ekranına tek dokunuşla uyutma özelliği ekler.</string>
-    <string name="status_text">Tek dokunuşla uyutma, SystemUI içindeki LSPosed kancasıyla yönetilir.</string>
     <string name="pref_category_lockscreen">Kilit Ekranı</string>
     <string name="lockscreen_category_summary">Tek dokunuşla uyutma ve diğer kilit ekranı iyileştirmeleri</string>
     <string name="pref_single_tap_sleep_title">Tek dokunuşla uyut</string>
@@ -41,7 +40,6 @@
     <string name="pref_volume_down_action_title">Ses aşağı uzun basma</string>
 
     <!-- RAM monitor -->
-    <string name="ram_monitor_title">RAM kullanımı</string>
     <string name="ram_monitor_placeholder">RAM: -- / -- (--%)</string>
     <string name="ram_monitor_format">RAM: %1$s / %2$s (%3$d%%)</string>
 
@@ -56,8 +54,6 @@
     <string name="tab_options">Seçenekler</string>
     <string name="pref_category_apps">Uygulamalar</string>
     <string name="apps_category_summary">Uygulama kilidi ve diğer uygulama odaklı iyileştirmeler</string>
-    <string name="options_menu_title">Seçenekler</string>
-    <string name="options_menu_subtitle">Bölümlere hızlı erişim</string>
     <string name="option_amoled_title">AMOLED Teması</string>
     <string name="option_amoled_summary">Tam siyah arka plan kullan</string>
     
@@ -71,7 +67,6 @@
     <string name="pref_unobtrusive_notifs_screen_on_title">Ekran açıkken sessiz bildirim</string>
     <string name="pref_unobtrusive_notifs_screen_on_summary">Ekran açık ve kilitli değilken bildirim sesi ve titreşimini kapat</string>
 
-    <string name="app_lock_button">Uygulama Kilidi</string>
 
     <!-- Undismissable Notifications -->
     <string name="pref_undismissable_notifs_title">Kapatılamaz Bildirimler</string>
@@ -89,7 +84,6 @@
     <string name="floating_window_size_medium">Orta</string>
     <string name="floating_window_size_large">Büyük</string>
     <!-- Language -->
-    <string name="pref_category_language">Dil</string>
     <string name="language_category_summary">Uygulama dilini değiştir</string>
     <string name="pref_language_title">Uygulama Dili</string>
     <string name="pref_language_summary">Tercih ettiğin dili seç</string>
@@ -145,8 +139,6 @@
     <string name="glyph_notif_summary">Bildirim geldiğinde Glyph bölgelerini yak</string>
     <string name="glyph_notif_enable">Glyph bildirimlerini etkinleştir</string>
     <string name="glyph_notif_enable_summary">Ekran kapalıyken bildirim geldiğinde Glyphleri aktifleştir</string>
-    <string name="glyph_notif_duration_title">Glyph süresi</string>
-    <string name="glyph_notif_duration_format">%1$d saniye</string>
     <string name="glyph_notif_add_app">Uygulama ekle</string>
     <string name="glyph_notif_no_mappings">Henüz uygulama yapılandırılmadı.\nUygulama eklemek için + simgesine dokunun.</string>
     <string name="glyph_notif_mapping_deleted">Eşleme kaldırıldı</string>
@@ -157,20 +149,8 @@
     <string name="glyph_notif_search_hint">Uygulamalarda ara…</string>
 
     <!-- Glyph Zone Names - Phone 1 -->
-    <string name="glyph_zone_p1_camera">Kamera</string>
-    <string name="glyph_zone_p1_diagonal">Diyagonal</string>
-    <string name="glyph_zone_p1_battery">Pil</string>
-    <string name="glyph_zone_p1_center">Merkez</string>
-    <string name="glyph_zone_p1_bottom">Alt</string>
 
     <!-- Glyph Zone Names - Phone 2 -->
-    <string name="glyph_zone_p2_top_left">Sol Üst</string>
-    <string name="glyph_zone_p2_top_right">Sağ Üst</string>
-    <string name="glyph_zone_p2_camera">Kamera</string>
-    <string name="glyph_zone_p2_strip">Şerit</string>
-    <string name="glyph_zone_p2_curve">Kavis</string>
-    <string name="glyph_zone_p2_usb">USB</string>
-    <string name="glyph_zone_p2_bottom">Alt</string>
 
     <!-- Notification Access -->
     <string name="glyph_notif_access_title">Bildirim erişimi gerekli</string>

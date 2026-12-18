@@ -127,13 +127,4 @@
         <item name="titleTextColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="Toolbar.TitleText.Collapsed">
-        <item name="android:textSize">22sp</item>
-        <item name="fontFamily">sans-serif</item>
-        <item name="android:fontFamily">sans-serif</item>
-    </style>
-
-    <style name="Toolbar.TitleText.Expanded" parent="TextAppearance.Material3.TitleLarge">
-        <item name="android:textSize">38sp</item>
-    </style>
 </resources>

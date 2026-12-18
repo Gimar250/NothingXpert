@@ -125,7 +125,8 @@ class GlyphAppPickerDialog : DialogFragment() {
             activity.runOnUiThread {
                 if (isAdded && !destroyed) {
                     fullList = appList
-                    adapter.updateData(appList)
+                    // Re-apply whatever was typed while the list was loading.
+                    filterApps(searchInput.text?.toString().orEmpty())
                     progressBar.visibility = View.GONE
                     recyclerView.visibility = View.VISIBLE
                 }

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#000000</color>
-    <color name="color_background">#1C1B1F</color>
 
     <!-- Glyph preview colors (Nothing-style) -->
     <color name="glyph_bg_led_color">#15181E</color>
@@ -15,18 +14,4 @@
     <color name="main_preference_on_color_2">#04409f</color>
     <color name="main_preference_color_3">#ffd8ef</color>
     <color name="main_preference_on_color_3">#8d0053</color>
-    <color name="main_preference_color_4">#ffdcc3</color>
-    <color name="main_preference_on_color_4">#753403</color>
-    <color name="main_preference_color_5">#ffe07c</color>
-    <color name="main_preference_on_color_5">#6d3a01</color>
-    <color name="main_preference_color_6">#beefbb</color>
-    <color name="main_preference_on_color_6">#00522c</color>
-    <color name="main_preference_color_7">#e3e3e3</color>
-    <color name="main_preference_on_color_7">#474747</color>
-    <color name="main_preference_color_8">#acedff</color>
-    <color name="main_preference_on_color_8">#004e5d</color>
-    <color name="main_preference_color_9">#ffdadc</color>
-    <color name="main_preference_on_color_9">#8a1a16</color>
-    <color name="main_preference_color_10">#eedcfe</color>
-    <color name="main_preference_on_color_10">#5629a4</color>
 </resources>

@@ -232,7 +232,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun animateXpertColor(textView: TextView) {
-        val colorFrom = ContextCompat.getColor(this, android.R.color.white)
+        val colorFrom = textView.currentTextColor
         val colorAccent = ContextCompat.getColor(this, R.color.main_preference_on_color_1)
         
         val colorAnimation = ValueAnimator.ofObject(ArgbEvaluator(), colorFrom, colorAccent, colorFrom)
