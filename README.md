@@ -4,7 +4,7 @@ A small LSPosed/Xposed module that adds useful features to your Nothing Phone wi
 
 **Special thanks to PixelXpert developer ( https://github.com/siavash79 )**
 
-**ONLY TESTED ON NOTHING PHONE 2 WITH NOTHING OS 4.0**
+**ONLY TESTED ON NOTHING PHONE 2 WITH NOTHING OS 4.0 / 4.1**
 
 **BUGS MAY OCCUR**
 
@@ -22,7 +22,7 @@ A small LSPosed/Xposed module that adds useful features to your Nothing Phone wi
 
 * Root access
 
-* LSPosed
+* LSPosed (or Vector on APatch / KernelSU with Zygisk)
 
 **Useful links:**
 * Telegram Channel: https://t.me/NothingXpertC
