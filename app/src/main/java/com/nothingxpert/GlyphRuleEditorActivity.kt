@@ -114,6 +114,10 @@ class GlyphRuleEditorActivity : BaseActivity() {
         intensityValue = findViewById(R.id.intensity_value)
         conversationsValue = findViewById(R.id.conversations_value)
         saveButton = findViewById(R.id.btn_save)
+        findViewById<TextView>(R.id.conversations_title).text = getString(
+            if (packageName == GlyphRule.WILDCARD_PACKAGE) R.string.glyph_notif_contacts_title
+            else R.string.glyph_notif_conversations_title
+        )
 
         findViewById<View>(R.id.card_zones).setOnClickListener { showZonePicker() }
         findViewById<View>(R.id.card_animation).setOnClickListener { showAnimationPicker() }

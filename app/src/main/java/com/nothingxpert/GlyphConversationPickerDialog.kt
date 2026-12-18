@@ -2,6 +2,8 @@ package com.nothingxpert
 
 import android.Manifest
 import android.content.SharedPreferences
+import android.text.Editable
+import android.text.TextWatcher
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
@@ -18,6 +20,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
 
 /**
  * Picker for the conversations that trigger a glyph rule.
@@ -76,11 +79,27 @@ class GlyphConversationPickerDialog : DialogFragment() {
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_conversation_picker, null)
         val recycler = view.findViewById<RecyclerView>(R.id.recycler_conversations)
         val empty = view.findViewById<TextView>(R.id.empty_conversations)
+        val search = view.findViewById<TextInputEditText>(R.id.search_input)
+        search.hint = getString(
+            if (isContactMode) R.string.glyph_notif_search_contacts_hint
+            else R.string.glyph_notif_search_conversations_hint
+        )
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                adapter.filter(s?.toString().orEmpty())
+            }
+        })
 
         adapter = PickerAdapter(
-            items = items,
+            initialItems = items,
             allMode = allMode,
             selected = selected,
+            allTitle = getString(
+                if (isContactMode) R.string.glyph_notif_all_notifications_short
+                else R.string.glyph_notif_all_notifications
+            ),
             appLabel = appLabel(packageName)
         ) { mode ->
             allMode = mode == GlyphRule.FilterMode.ALL
@@ -96,7 +115,10 @@ class GlyphConversationPickerDialog : DialogFragment() {
         empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
 
         return MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.glyph_notif_conversations_title)
+            .setTitle(
+                if (isContactMode) R.string.glyph_notif_contacts_title
+                else R.string.glyph_notif_conversations_title
+            )
             .setView(view)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 if (allMode) {
@@ -162,15 +184,24 @@ class GlyphConversationPickerDialog : DialogFragment() {
     // --- Adapter ---
 
     private class PickerAdapter(
-        private val items: List<PickerRow>,
+        initialItems: List<PickerRow>,
         allMode: Boolean,
         selected: Set<String>,
+        private val allTitle: String,
         private val appLabel: String?,
         private val onModeChanged: (String) -> Unit
     ) : RecyclerView.Adapter<PickerAdapter.ViewHolder>() {
 
+        private val allItems = initialItems
+        private var items = initialItems
         private var allChecked = allMode
         private val checked = selected.toMutableSet()
+
+        fun filter(query: String) {
+            val q = query.trim()
+            items = if (q.isEmpty()) allItems else allItems.filter { it.name.contains(q, ignoreCase = true) }
+            notifyDataSetChanged()
+        }
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val icon: ImageView = view.findViewById(R.id.conv_icon)
@@ -189,7 +220,7 @@ class GlyphConversationPickerDialog : DialogFragment() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             if (position == 0) {
                 holder.icon.setImageResource(R.drawable.ic_settings_apps)
-                holder.title.text = holder.itemView.context.getString(R.string.glyph_notif_all_notifications)
+                holder.title.text = allTitle
                 holder.subtitle.text = appLabel.orEmpty()
                 holder.subtitle.visibility = if (appLabel != null) View.VISIBLE else View.GONE
                 holder.check.isChecked = allChecked
