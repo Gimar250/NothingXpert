@@ -80,6 +80,15 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         }
 
+        // Survives dialog recreation (rotation): the result is delivered on re-attach.
+        supportFragmentManager.setFragmentResultListener(
+            GlyphAppPickerDialog.RESULT_KEY,
+            this
+        ) { _, result ->
+            val pickedPackage = result.getString(GlyphAppPickerDialog.RESULT_PACKAGE) ?: return@setFragmentResultListener
+            GlyphRuleEditorActivity.launch(this, pickedPackage)
+        }
+
         setupNotifAccessBanner()
         setupMasterToggle()
         setupGlobalSwitches()
@@ -142,9 +151,11 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
         findViewById<View>(R.id.card_screen_on).setOnClickListener {
             switchScreenOn.isChecked = !switchScreenOn.isChecked
+            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, switchScreenOn.isChecked).commit()
         }
         findViewById<View>(R.id.card_respect_dnd).setOnClickListener {
             switchRespectDnd.isChecked = !switchRespectDnd.isChecked
+            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, switchRespectDnd.isChecked).commit()
         }
 
         switchScreenOn.setOnClickListener {
@@ -156,6 +167,9 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
         findViewById<View>(R.id.card_relight).setOnClickListener {
             switchRelight.isChecked = !switchRelight.isChecked
+            prefs.edit()
+                .putBoolean(PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, switchRelight.isChecked)
+                .commit()
         }
         switchRelight.setOnClickListener {
             prefs.edit()
@@ -196,9 +210,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                 .create()
             view.findViewById<View>(R.id.option_app_rule).setOnClickListener {
                 dialog.dismiss()
-                GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
-                    GlyphRuleEditorActivity.launch(this, packageName)
-                }
+                GlyphAppPickerDialog.show(supportFragmentManager, emptySet())
             }
             view.findViewById<View>(R.id.option_contact_filter).setOnClickListener {
                 dialog.dismiss()

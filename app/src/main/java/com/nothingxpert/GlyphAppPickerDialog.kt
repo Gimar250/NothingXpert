@@ -25,14 +25,11 @@ class GlyphAppPickerDialog : DialogFragment() {
         private const val TAG = "GlyphAppPickerDialog"
         private const val ARG_EXCLUDED = "excluded_packages"
 
-        private var onAppSelected: ((String, String) -> Unit)? = null
+        const val RESULT_KEY = "glyph_app_picker_result"
+        const val RESULT_PACKAGE = "package"
+        const val RESULT_LABEL = "label"
 
-        fun show(
-            fm: FragmentManager,
-            excludedPackages: Set<String> = emptySet(),
-            onResult: (packageName: String, appLabel: String) -> Unit
-        ) {
-            onAppSelected = onResult
+        fun show(fm: FragmentManager, excludedPackages: Set<String> = emptySet()) {
             val dialog = GlyphAppPickerDialog().apply {
                 arguments = Bundle().apply {
                     putStringArrayList(ARG_EXCLUDED, ArrayList(excludedPackages))
@@ -65,8 +62,14 @@ class GlyphAppPickerDialog : DialogFragment() {
 
         recyclerView.layoutManager = LinearLayoutManager(context)
         adapter = AppPickerAdapter(emptyList()) { app ->
-            onAppSelected?.invoke(app.packageName, app.label)
-            onAppSelected = null
+            // Report through Fragment Result so a recreated host still receives it.
+            parentFragmentManager.setFragmentResult(
+                RESULT_KEY,
+                Bundle().apply {
+                    putString(RESULT_PACKAGE, app.packageName)
+                    putString(RESULT_LABEL, app.label)
+                }
+            )
             dismiss()
         }
         recyclerView.adapter = adapter
@@ -84,9 +87,7 @@ class GlyphAppPickerDialog : DialogFragment() {
         return MaterialAlertDialogBuilder(context)
             .setTitle(R.string.glyph_notif_select_app)
             .setView(view)
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
-                onAppSelected = null
-            }
+            .setNegativeButton(android.R.string.cancel, null)
             .create()
     }
 
@@ -146,7 +147,6 @@ class GlyphAppPickerDialog : DialogFragment() {
     override fun onDestroyView() {
         destroyed = true
         super.onDestroyView()
-        onAppSelected = null
     }
 
     // --- Adapter ---

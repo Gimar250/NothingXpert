@@ -27,6 +27,7 @@ class GlyphRuleEditorActivity : BaseActivity() {
     companion object {
         private const val EXTRA_PACKAGE = "extra_package"
         private const val EXTRA_RULE_ID = "extra_rule_id"
+        private const val STATE_RULE = "state_rule"
 
         fun launch(context: Context, packageName: String, ruleId: String? = null) {
             context.startActivity(
@@ -93,7 +94,8 @@ class GlyphRuleEditorActivity : BaseActivity() {
         }
 
         val ruleId = intent.getStringExtra(EXTRA_RULE_ID)
-        rule = GlyphRuleStore.load(prefs).firstOrNull { it.id == ruleId }
+        rule = savedInstanceState?.getString(STATE_RULE)?.let { GlyphRule.fromJson(it) }
+            ?: GlyphRuleStore.load(prefs).firstOrNull { it.id == ruleId }
             ?: GlyphRule(
                 packageName = packageName,
                 zones = emptySet(),
@@ -119,6 +121,25 @@ class GlyphRuleEditorActivity : BaseActivity() {
             else R.string.glyph_notif_conversations_title
         )
 
+        supportFragmentManager.setFragmentResultListener(
+            GlyphZonePickerDialog.RESULT_KEY,
+            this
+        ) { _, result ->
+            val zones = result.getStringArrayList(GlyphZonePickerDialog.RESULT_ZONES)?.toSet() ?: return@setFragmentResultListener
+            rule = rule?.copy(zones = zones)
+            render()
+            previewAnimation()
+        }
+        supportFragmentManager.setFragmentResultListener(
+            GlyphConversationPickerDialog.RESULT_KEY,
+            this
+        ) { _, result ->
+            val mode = result.getString(GlyphConversationPickerDialog.RESULT_MODE) ?: return@setFragmentResultListener
+            val titles = result.getStringArrayList(GlyphConversationPickerDialog.RESULT_TITLES)?.toList() ?: emptyList()
+            rule = rule?.copy(filterMode = mode, conversations = titles)
+            render()
+        }
+
         findViewById<View>(R.id.card_zones).setOnClickListener { showZonePicker() }
         findViewById<View>(R.id.card_animation).setOnClickListener { showAnimationPicker() }
         findViewById<View>(R.id.card_intensity).setOnClickListener { showIntensityPicker() }
@@ -135,11 +156,7 @@ class GlyphRuleEditorActivity : BaseActivity() {
         } else {
             com.nothingxpert.ui.GlyphZoneView.DeviceType.PHONE_2
         }
-        GlyphZonePickerDialog.show(supportFragmentManager, deviceType, current.zones) { zones ->
-            rule = rule?.copy(zones = zones)
-            render()
-            previewAnimation()
-        }
+        GlyphZonePickerDialog.show(supportFragmentManager, deviceType, current.zones)
     }
 
     private fun showAnimationPicker() {
@@ -185,10 +202,7 @@ class GlyphRuleEditorActivity : BaseActivity() {
             packageName,
             current.filterMode,
             current.conversations
-        ) { mode, titles ->
-            rule = rule?.copy(filterMode = mode, conversations = titles)
-            render()
-        }
+        )
     }
 
     private fun previewAnimation() {
@@ -253,6 +267,12 @@ class GlyphRuleEditorActivity : BaseActivity() {
         GlyphRuleStore.save(prefs, updated)
         PrefsUtil.ensurePrefsAccessible(this)
         finish()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Keep unsaved zone/animation/filter edits across rotation.
+        rule?.let { outState.putString(STATE_RULE, it.toJson()) }
     }
 
     override fun onDestroy() {

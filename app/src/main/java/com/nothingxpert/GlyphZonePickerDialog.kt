@@ -23,16 +23,16 @@ class GlyphZonePickerDialog : DialogFragment() {
         private const val TAG = "GlyphZonePickerDialog"
         private const val ARG_DEVICE_TYPE = "device_type"
         private const val ARG_SELECTED_ZONES = "selected_zones"
+        private const val STATE_SELECTED_ZONES = "state_selected_zones"
 
-        private var onZonesSelected: ((Set<String>) -> Unit)? = null
+        const val RESULT_KEY = "glyph_zone_picker_result"
+        const val RESULT_ZONES = "zones"
 
         fun show(
             fm: FragmentManager,
             deviceType: GlyphZoneView.DeviceType,
-            preSelectedZones: Set<String> = emptySet(),
-            onResult: (Set<String>) -> Unit
+            preSelectedZones: Set<String> = emptySet()
         ) {
-            onZonesSelected = onResult
             val dialog = GlyphZonePickerDialog().apply {
                 arguments = Bundle().apply {
                     putString(ARG_DEVICE_TYPE, deviceType.name)
@@ -48,6 +48,7 @@ class GlyphZonePickerDialog : DialogFragment() {
     private var currentDeviceType: GlyphZoneView.DeviceType = GlyphZoneView.DeviceType.PHONE_2
     private val previewHandler = Handler(Looper.getMainLooper())
     private var pendingPreviewRunnable: Runnable? = null
+    private var keepPreviewOnDismiss = false
 
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val context = requireContext()
@@ -63,7 +64,8 @@ class GlyphZonePickerDialog : DialogFragment() {
         glyphZoneView.deviceType = deviceType
 
         // Pre-select zones
-        val preSelectedRaw = arguments?.getStringArrayList(ARG_SELECTED_ZONES)?.toSet() ?: emptySet()
+        val preSelectedRaw = savedInstanceState?.getStringArrayList(STATE_SELECTED_ZONES)?.toSet()
+            ?: arguments?.getStringArrayList(ARG_SELECTED_ZONES)?.toSet() ?: emptySet()
         val preSelected = normalizeLegacyZones(preSelectedRaw, deviceType)
         // Zones are built on layout, so post the selection
         glyphZoneView.post {
@@ -85,13 +87,21 @@ class GlyphZonePickerDialog : DialogFragment() {
         return MaterialAlertDialogBuilder(context)
             .setView(view)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                onZonesSelected?.invoke(glyphZoneView.getSelectedZoneIds())
+                // Drop the picker preview before handing the selection back: the editor
+                // sets its own preview from the callback and must not be cleared after it.
+                keepPreviewOnDismiss = true
+                pendingPreviewRunnable?.let { previewHandler.removeCallbacks(it) }
+                pendingPreviewRunnable = null
                 GlyphNotificationService.clearPickerPreview()
-                onZonesSelected = null
+                parentFragmentManager.setFragmentResult(
+                    RESULT_KEY,
+                    Bundle().apply {
+                        putStringArrayList(RESULT_ZONES, ArrayList(glyphZoneView.getSelectedZoneIds()))
+                    }
+                )
             }
             .setNegativeButton(android.R.string.cancel) { _, _ ->
                 GlyphNotificationService.clearPickerPreview()
-                onZonesSelected = null
             }
             .create()
     }
@@ -185,13 +195,22 @@ class GlyphZonePickerDialog : DialogFragment() {
     override fun onDestroyView() {
         pendingPreviewRunnable?.let { previewHandler.removeCallbacks(it) }
         pendingPreviewRunnable = null
-        GlyphNotificationService.clearPickerPreview()
+        if (!keepPreviewOnDismiss) GlyphNotificationService.clearPickerPreview()
         super.onDestroyView()
-        onZonesSelected = null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (::glyphZoneView.isInitialized) {
+            outState.putStringArrayList(
+                STATE_SELECTED_ZONES,
+                ArrayList(glyphZoneView.getSelectedZoneIds())
+            )
+        }
     }
 
     override fun onDismiss(dialog: DialogInterface) {
-        GlyphNotificationService.clearPickerPreview()
+        if (!keepPreviewOnDismiss) GlyphNotificationService.clearPickerPreview()
         super.onDismiss(dialog)
     }
 }

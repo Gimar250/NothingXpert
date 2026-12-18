@@ -324,28 +324,38 @@ class MainActivity : BaseActivity() {
     }
 
     private fun restartSystemUI() {
-        try {
-            val process = Runtime.getRuntime().exec("su")
+        // The su shell may wait for the root grant prompt: never block the main thread.
+        Thread {
+            var error: Exception? = null
             try {
-                val os = DataOutputStream(process.outputStream)
-                os.writeBytes("killall com.android.systemui\n")
-                os.writeBytes("exit\n")
-                os.flush()
-                os.close()
-                process.waitFor()
-            } finally {
-                process.destroy()
+                val process = Runtime.getRuntime().exec("su")
+                try {
+                    val os = DataOutputStream(process.outputStream)
+                    os.writeBytes("killall com.android.systemui\n")
+                    os.writeBytes("exit\n")
+                    os.flush()
+                    os.close()
+                    process.waitFor()
+                } finally {
+                    process.destroy()
+                }
+            } catch (e: Exception) {
+                error = e
             }
-            // Schedule app auto-restart in background, then kill this process
-            PrefsUtil.ensurePrefsAccessible(this)
-            scheduleSelfRestart(1200)
-            Toast.makeText(this, getString(R.string.toast_systemui_restarting), Toast.LENGTH_SHORT).show()
-            finishAffinity()
-            android.os.Process.killProcess(android.os.Process.myPid())
-            exitProcess(0)
-        } catch (e: Exception) {
-            Toast.makeText(this, getString(R.string.toast_systemui_restart_failed, e.message), Toast.LENGTH_SHORT).show()
-        }
+            runOnUiThread {
+                if (error != null) {
+                    Toast.makeText(this, getString(R.string.toast_systemui_restart_failed, error.message), Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                // Schedule app auto-restart in background, then kill this process
+                PrefsUtil.ensurePrefsAccessible(this)
+                scheduleSelfRestart(1200)
+                Toast.makeText(this, getString(R.string.toast_systemui_restarting), Toast.LENGTH_SHORT).show()
+                finishAffinity()
+                android.os.Process.killProcess(android.os.Process.myPid())
+                exitProcess(0)
+            }
+        }.start()
     }
 
     private fun scheduleSelfRestart(delayMs: Long) {
@@ -362,7 +372,9 @@ class MainActivity : BaseActivity() {
             )
             val am = ctx.getSystemService(AlarmManager::class.java)
             // Non-wakeup: device is already awake when this fires (user just hit restart).
-            am?.setExact(
+            // Inexact on purpose: setExact needs SCHEDULE_EXACT_ALARM on API 31+ and would
+            // silently throw here, leaving the app closed for good.
+            am?.set(
                 AlarmManager.ELAPSED_REALTIME,
                 android.os.SystemClock.elapsedRealtime() + delayMs,
                 pi

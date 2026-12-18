@@ -42,13 +42,13 @@
 
     <!-- RAM monitor -->
     <string name="ram_monitor_title">RAM kullanımı</string>
-    <string name="ram_monitor_placeholder">RAM: -- / -- (--%%)</string>
+    <string name="ram_monitor_placeholder">RAM: -- / -- (--%)</string>
     <string name="ram_monitor_format">RAM: %1$s / %2$s (%3$d%%)</string>
 
     <!-- CPU / GPU -->
-    <string name="cpu_monitor_placeholder">CPU: --%% (--°C)</string>
+    <string name="cpu_monitor_placeholder">CPU: --% (--°C)</string>
     <string name="cpu_monitor_format">CPU: %1$d%% (%2$s)</string>
-    <string name="gpu_monitor_placeholder">GPU: --%% (--°C)</string>
+    <string name="gpu_monitor_placeholder">GPU: --% (--°C)</string>
     <string name="gpu_monitor_format">GPU: %1$s (%2$s)</string>
 
     <!-- Bottom tabs / Options sheet -->

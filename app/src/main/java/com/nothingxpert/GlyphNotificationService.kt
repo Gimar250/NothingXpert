@@ -206,6 +206,18 @@ class GlyphNotificationService : NotificationListenerService() {
                 Intent.ACTION_SCREEN_ON,
                 Intent.ACTION_USER_PRESENT -> {
                     reopenSessionOnNextRefresh = true
+                    if (!prefs.getBoolean(
+                            GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF,
+                            true
+                        )
+                    ) {
+                        // Relighting is disabled: forget what was lit so turning the
+                        // screen off again cannot bring old notifications back.
+                        synchronized(activeNotifications) {
+                            activeNotifications.clear()
+                            activeEssentialNotifications.clear()
+                        }
+                    }
                     Log.d(TAG, "Screen on (${intent.action}); forcing glyph refresh")
                     refreshGlyphs()
                 }
@@ -510,6 +522,15 @@ class GlyphNotificationService : NotificationListenerService() {
                 TAG,
                 "No mapping match for notif: host=${sbn.packageName} opPkg=$opPkg key=${sbn.key}"
             )
+            // A re-posted notification may stop matching (edited group title, another
+            // sender): drop it so its old zones do not stay lit.
+            val key = sbn.key
+            val wasActive = if (key != null) synchronized(activeNotifications) {
+                val was = activeNotifications.remove(key) != null
+                activeEssentialNotifications.remove(key)
+                was
+            } else false
+            if (wasActive) refreshGlyphs()
             return
         }
         val mappedPackage = resolved.first.packageName

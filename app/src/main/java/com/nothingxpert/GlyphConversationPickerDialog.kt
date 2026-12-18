@@ -34,8 +34,12 @@ class GlyphConversationPickerDialog : DialogFragment() {
         private const val ARG_PACKAGE = "arg_package"
         private const val ARG_MODE = "arg_mode"
         private const val ARG_SELECTED = "arg_selected"
+        private const val STATE_MODE = "state_mode"
+        private const val STATE_SELECTED = "state_selected"
 
-        private var onResult: ((filterMode: String, conversations: List<String>) -> Unit)? = null
+        const val RESULT_KEY = "glyph_conversation_picker_result"
+        const val RESULT_MODE = "mode"
+        const val RESULT_TITLES = "titles"
 
         fun hasContactsPermission(context: android.content.Context): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
@@ -45,10 +49,8 @@ class GlyphConversationPickerDialog : DialogFragment() {
             fm: FragmentManager,
             packageName: String,
             filterMode: String,
-            selected: List<String>,
-            onResult: (filterMode: String, conversations: List<String>) -> Unit
+            selected: List<String>
         ) {
-            this.onResult = onResult
             val dialog = GlyphConversationPickerDialog().apply {
                 arguments = Bundle().apply {
                     putString(ARG_PACKAGE, packageName)
@@ -66,8 +68,11 @@ class GlyphConversationPickerDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val context = requireContext()
         val packageName = arguments?.getString(ARG_PACKAGE).orEmpty()
-        allMode = (arguments?.getString(ARG_MODE) ?: GlyphRule.FilterMode.ALL) == GlyphRule.FilterMode.ALL
-        val selected = arguments?.getStringArrayList(ARG_SELECTED)?.toSet() ?: emptySet()
+        allMode = savedInstanceState?.getString(STATE_MODE)
+            ?.let { it == GlyphRule.FilterMode.ALL }
+            ?: ((arguments?.getString(ARG_MODE) ?: GlyphRule.FilterMode.ALL) == GlyphRule.FilterMode.ALL)
+        val selected = savedInstanceState?.getStringArrayList(STATE_SELECTED)?.toSet()
+            ?: arguments?.getStringArrayList(ARG_SELECTED)?.toSet() ?: emptySet()
 
         val isContactMode = packageName == GlyphRule.WILDCARD_PACKAGE
         val items = when {
@@ -121,16 +126,21 @@ class GlyphConversationPickerDialog : DialogFragment() {
             )
             .setView(view)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                if (allMode) {
-                    onResult?.invoke(GlyphRule.FilterMode.ALL, emptyList())
-                } else {
-                    onResult?.invoke(GlyphRule.FilterMode.SELECTED, adapter.getSelectedTitles())
-                }
-                onResult = null
+                parentFragmentManager.setFragmentResult(
+                    RESULT_KEY,
+                    Bundle().apply {
+                        putString(
+                            RESULT_MODE,
+                            if (allMode) GlyphRule.FilterMode.ALL else GlyphRule.FilterMode.SELECTED
+                        )
+                        putStringArrayList(
+                            RESULT_TITLES,
+                            ArrayList(if (allMode) emptyList() else adapter.getSelectedTitles())
+                        )
+                    }
+                )
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
-                onResult = null
-            }
+            .setNegativeButton(android.R.string.cancel, null)
             .create()
     }
 
@@ -176,9 +186,14 @@ class GlyphConversationPickerDialog : DialogFragment() {
         }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        onResult = null
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        // Keep what was ticked in the dialog across rotation.
+        outState.putString(
+            STATE_MODE,
+            if (adapter.isAllMode()) GlyphRule.FilterMode.ALL else GlyphRule.FilterMode.SELECTED
+        )
+        outState.putStringArrayList(STATE_SELECTED, ArrayList(adapter.getSelectedTitles()))
     }
 
     // --- Adapter ---
@@ -255,6 +270,8 @@ class GlyphConversationPickerDialog : DialogFragment() {
         }
 
         fun getSelectedTitles(): List<String> = checked.toList()
+
+        fun isAllMode(): Boolean = allChecked
 
         override fun getItemCount() = items.size + 1
     }
