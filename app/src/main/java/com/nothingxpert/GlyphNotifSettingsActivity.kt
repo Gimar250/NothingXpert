@@ -133,12 +133,30 @@ class GlyphNotifSettingsActivity : BaseActivity() {
      */
     private fun setupOptions() {
         val container = findViewById<LinearLayout>(R.id.options_container)
-        val options = listOf(
-            Option(R.string.glyph_notif_enable, R.string.glyph_notif_enable_summary, PREF_GLYPH_NOTIF_ENABLED, false),
-            Option(R.string.glyph_notif_screen_on_title, R.string.glyph_notif_screen_on_summary, PREF_GLYPH_NOTIF_SCREEN_ON, false),
-            Option(R.string.glyph_notif_respect_dnd_title, R.string.glyph_notif_respect_dnd_summary, PREF_GLYPH_NOTIF_RESPECT_DND, false),
-            Option(R.string.glyph_notif_relight_title, R.string.glyph_notif_relight_summary, PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
+        // The master switch is its own thing, not one more option: keep it apart.
+        addOptionRows(
+            container,
+            listOf(
+                Option(R.string.glyph_notif_enable, R.string.glyph_notif_enable_summary, PREF_GLYPH_NOTIF_ENABLED, false)
+            )
         )
+        container.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (12 * resources.displayMetrics.density).toInt()
+            )
+        })
+        addOptionRows(
+            container,
+            listOf(
+                Option(R.string.glyph_notif_screen_on_title, R.string.glyph_notif_screen_on_summary, PREF_GLYPH_NOTIF_SCREEN_ON, false),
+                Option(R.string.glyph_notif_respect_dnd_title, R.string.glyph_notif_respect_dnd_summary, PREF_GLYPH_NOTIF_RESPECT_DND, false),
+                Option(R.string.glyph_notif_relight_title, R.string.glyph_notif_relight_summary, PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
+            )
+        )
+    }
+
+    private fun addOptionRows(container: LinearLayout, options: List<Option>) {
         val firstTopMargin = (12 * resources.displayMetrics.density).toInt()
 
         options.forEachIndexed { index, option ->
@@ -277,6 +295,20 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
             val context = holder.itemView.context
+
+            // One grouped container for the whole section, like the preference screens.
+            val isFirst = position == 0
+            val isLast = position == itemCount - 1
+            holder.itemView.setBackgroundResource(
+                when {
+                    isFirst && isLast -> R.drawable.container_single
+                    isFirst -> R.drawable.container_top
+                    isLast -> R.drawable.container_bottom
+                    else -> R.drawable.container_mid
+                }
+            )
+            (holder.itemView.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin =
+                if (isFirst) (12 * context.resources.displayMetrics.density).toInt() else 0
 
             val label = if (item.isWildcard) {
                 context.getString(R.string.glyph_notif_any_app)
