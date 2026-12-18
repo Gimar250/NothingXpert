@@ -40,6 +40,7 @@ class GlyphRuleEditorActivity : BaseActivity() {
 
     private lateinit var zonesValue: TextView
     private lateinit var animationValue: TextView
+    private lateinit var intensityValue: TextView
     private lateinit var conversationsValue: TextView
     private lateinit var saveButton: MaterialButton
 
@@ -94,11 +95,13 @@ class GlyphRuleEditorActivity : BaseActivity() {
 
         zonesValue = findViewById(R.id.zones_value)
         animationValue = findViewById(R.id.animation_value)
+        intensityValue = findViewById(R.id.intensity_value)
         conversationsValue = findViewById(R.id.conversations_value)
         saveButton = findViewById(R.id.btn_save)
 
         findViewById<View>(R.id.card_zones).setOnClickListener { showZonePicker() }
         findViewById<View>(R.id.card_animation).setOnClickListener { showAnimationPicker() }
+        findViewById<View>(R.id.card_intensity).setOnClickListener { showIntensityPicker() }
         findViewById<View>(R.id.card_conversations).setOnClickListener { showConversationPicker() }
         saveButton.setOnClickListener { save() }
 
@@ -135,6 +138,22 @@ class GlyphRuleEditorActivity : BaseActivity() {
             .show()
     }
 
+    private fun showIntensityPicker() {
+        val current = rule ?: return
+        val labels = GlyphIntensity.ALL.map { getString(intensityLabelRes(it)) }.toTypedArray()
+        val checked = GlyphIntensity.ALL.indexOf(current.intensity).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.glyph_notif_intensity_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                rule = rule?.copy(intensity = GlyphIntensity.ALL[which])
+                render()
+                previewAnimation()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
     private fun showConversationPicker() {
         val current = rule ?: return
         GlyphConversationPickerDialog.show(
@@ -151,7 +170,11 @@ class GlyphRuleEditorActivity : BaseActivity() {
     private fun previewAnimation() {
         val current = rule ?: return
         if (current.zones.isEmpty()) return
-        GlyphNotificationService.setPickerPreviewAnimation(current.animation, current.zones)
+        GlyphNotificationService.setPickerPreviewAnimation(
+            current.animation,
+            current.zones,
+            current.intensity
+        )
     }
 
     private fun render() {
@@ -165,6 +188,7 @@ class GlyphRuleEditorActivity : BaseActivity() {
         }
 
         animationValue.text = getString(animationLabelRes(current.animation))
+        intensityValue.text = getString(intensityLabelRes(current.intensity))
 
         conversationsValue.text = if (current.filterMode == GlyphRule.FilterMode.SELECTED) {
             if (current.conversations.isEmpty()) {

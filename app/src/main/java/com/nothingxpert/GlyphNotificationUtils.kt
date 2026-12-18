@@ -46,7 +46,7 @@ object GlyphNotificationUtils {
         val out = linkedSetOf<String>()
 
         fun add(value: CharSequence?) {
-            value?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
+            value?.toString()?.let { normalizeTitle(it) }?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
         }
 
         add(extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))
@@ -64,21 +64,28 @@ object GlyphNotificationUtils {
         return out.toList()
     }
 
+    /**
+     * Group summaries append a message counter to the title ("Team (3 messages)").
+     * Strip it so the same conversation keeps one identity.
+     */
+    fun normalizeTitle(raw: String): String =
+        raw.replace(Regex("""\s*\(\d+\s*(messages?|mensajes?)\)\s*$"""), "").trim()
+
     /** Primary conversation identity shown in the picker: (title, isGroup). */
     fun extractPrimaryConversation(sbn: StatusBarNotification): Pair<String, Boolean>? {
         val extras = sbn.notification?.extras ?: return null
         val conversationTitle =
-            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim()
+            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.let { normalizeTitle(it) }
         @Suppress("DEPRECATION")
         val messaging = extras.getParcelable("android.messagingStyle") as? Notification.MessagingStyle
 
         if (!conversationTitle.isNullOrEmpty()) return conversationTitle to true
         if (messaging != null && messaging.isGroupConversation) {
-            val title = messaging.conversationTitle?.toString()?.trim()
-                ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+            val title = messaging.conversationTitle?.toString()?.let { normalizeTitle(it) }
+                ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.let { normalizeTitle(it) }
             if (!title.isNullOrEmpty()) return title to true
         }
-        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.let { normalizeTitle(it) }
         if (!title.isNullOrEmpty()) return title to false
         return null
     }
@@ -104,6 +111,11 @@ object GlyphNotificationUtils {
     fun loadDetectedConversations(prefs: SharedPreferences, packageName: String? = null): List<DetectedConversation> =
         prefs.getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
             .mapNotNull { DetectedConversation.fromJson(it) }
+            // Merge entries stored before title normalization ("Group (3 messages)").
+            .map { it.copy(title = normalizeTitle(it.title)) }
+            .filter { it.title.isNotEmpty() }
+            .groupBy { "${it.packageName}\u0001${it.title}" }
+            .mapNotNull { (_, entries) -> entries.maxByOrNull { it.lastSeen } }
             .filter { packageName == null || it.packageName == packageName }
             .sortedByDescending { it.lastSeen }
 }

@@ -15,6 +15,7 @@ data class GlyphRule(
     val packageName: String,
     val zones: Set<String>,
     val animation: String = GlyphAnimation.STATIC,
+    val intensity: String = GlyphIntensity.AUTO,
     val filterMode: String = FilterMode.ALL,
     val conversations: List<String> = emptyList()
 ) {
@@ -24,6 +25,7 @@ data class GlyphRule(
         put("pkg", packageName)
         put("zones", JSONArray(zones.toList()))
         put("animation", animation)
+        put("intensity", intensity)
         put("filter", filterMode)
         put("conversations", JSONArray(conversations))
     }.toString()
@@ -57,6 +59,8 @@ data class GlyphRule(
                 zones = o.optJSONArray("zones").toStringSet(),
                 animation = o.optString("animation", GlyphAnimation.STATIC)
                     .takeIf { it in GlyphAnimation.ALL } ?: GlyphAnimation.STATIC,
+                intensity = o.optString("intensity", GlyphIntensity.AUTO)
+                    .takeIf { it in GlyphIntensity.ALL } ?: GlyphIntensity.AUTO,
                 filterMode = o.optString("filter", FilterMode.ALL)
                     .takeIf { it == FilterMode.ALL || it == FilterMode.SELECTED } ?: FilterMode.ALL,
                 conversations = o.optJSONArray("conversations").toStringList()
@@ -89,6 +93,26 @@ data class GlyphRule(
 
         fun encodeAll(rules: Collection<GlyphRule>): Set<String> =
             rules.map { it.toJson() }.toSet()
+    }
+}
+
+/**
+ * Glyph brightness per rule. The Nothing glyph service takes one 0-4095 value per
+ * channel; [AUTO] follows the system Glyph brightness setting.
+ */
+object GlyphIntensity {
+    const val AUTO = "auto"
+    const val LOW = "low"
+    const val MID = "mid"
+    const val HIGH = "high"
+
+    val ALL = listOf(AUTO, LOW, MID, HIGH)
+
+    fun brightnessValue(level: String, systemValue: Int): Int = when (level) {
+        LOW -> 1_000
+        MID -> 2_500
+        HIGH -> 4_095
+        else -> systemValue.coerceIn(1, 4_095)
     }
 }
 

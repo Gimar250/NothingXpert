@@ -337,6 +337,14 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     }
 }
 
+/** Maps an intensity id to its display string resource. */
+fun intensityLabelRes(intensity: String): Int = when (intensity) {
+    GlyphIntensity.LOW -> R.string.glyph_intensity_low
+    GlyphIntensity.MID -> R.string.glyph_intensity_mid
+    GlyphIntensity.HIGH -> R.string.glyph_intensity_high
+    else -> R.string.glyph_intensity_auto
+}
+
 /** Maps an animation id to its display string resource. */
 fun animationLabelRes(animation: String): Int = when (animation) {
     GlyphAnimation.PULSE -> R.string.glyph_anim_pulse

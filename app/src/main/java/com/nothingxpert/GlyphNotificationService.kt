@@ -49,6 +49,7 @@ class GlyphNotificationService : NotificationListenerService() {
         private const val ESSENTIAL_IN_FLIGHT_WAIT_MS = 1_500L
         private const val ESSENTIAL_SYNC_RETRY_WINDOW_MS = 5_000L
         private const val GLYPH_MASTER_ENABLE = "led_effect_enable"
+        private const val GLYPH_BRIGHTNESS = "led_brightness_value"
         private const val GLYPH_BEDTIME_ENABLED = "led_effect_schedule_time_ebable"
         private const val GLYPH_BEDTIME_START = "led_bed_time_custom_start_time"
         private const val GLYPH_BEDTIME_END = "led_bed_time_custom_end_time"
@@ -84,8 +85,12 @@ class GlyphNotificationService : NotificationListenerService() {
             instance?.setManualPreviewZones(zones)
         }
 
-        fun setPickerPreviewAnimation(animation: String, zones: Set<String>) {
-            instance?.setManualPreview(animation, zones)
+        fun setPickerPreviewAnimation(
+            animation: String,
+            zones: Set<String>,
+            intensity: String = GlyphIntensity.AUTO
+        ) {
+            instance?.setManualPreview(animation, zones, intensity)
         }
 
         fun clearPickerPreview() {
@@ -113,7 +118,7 @@ class GlyphNotificationService : NotificationListenerService() {
         Thread(r, "GlyphNotif-Worker").apply { isDaemon = true }
     }
 
-    private data class ActiveLighting(val zones: Set<String>, val animation: String)
+    private data class ActiveLighting(val zones: Set<String>, val animation: String, val intensity: String)
 
     // Track active notification keys → their lighting, in arrival order.
     // When all are dismissed, glyphs turn off. The most recent entry wins.
@@ -141,6 +146,10 @@ class GlyphNotificationService : NotificationListenerService() {
     // Animation previewed alongside [manualPreviewZones] (null = static).
     @Volatile
     private var manualPreviewAnimation: String? = null
+
+    // Intensity previewed alongside [manualPreviewZones].
+    @Volatile
+    private var manualPreviewIntensity: String = GlyphIntensity.AUTO
 
     @Volatile
     private var essentialPackages: Set<String> = emptySet()
@@ -520,7 +529,11 @@ class GlyphNotificationService : NotificationListenerService() {
         synchronized(activeNotifications) {
             // Re-insert so the most recent notification is last (highest priority).
             activeNotifications.remove(key)
-            activeNotifications[key] = ActiveLighting(zones, resolved.first.animation)
+            activeNotifications[key] = ActiveLighting(
+                zones,
+                resolved.first.animation,
+                resolved.first.intensity
+            )
             essentialEmpty = activeEssentialNotifications.isEmpty()
         }
 
@@ -589,10 +602,13 @@ class GlyphNotificationService : NotificationListenerService() {
 
         val allZones: Set<String>
         var newestAnimation = GlyphAnimation.STATIC
+        var newestIntensity = GlyphIntensity.AUTO
         synchronized(activeNotifications) {
             val activeZones = activeNotifications.values.flatMap { it.zones }
             newestAnimation = activeNotifications.values.lastOrNull()?.animation
                 ?: GlyphAnimation.STATIC
+            newestIntensity = activeNotifications.values.lastOrNull()?.intensity
+                ?: GlyphIntensity.AUTO
             val previewZones = manualPreviewZones ?: emptySet()
             val merged = (activeZones + previewZones).toMutableSet()
             if (activeEssentialNotifications.isNotEmpty()) {
@@ -614,11 +630,12 @@ class GlyphNotificationService : NotificationListenerService() {
             } else {
                 newestAnimation
             }
+            val intensity = if (manualPreviewZones != null) manualPreviewIntensity else newestIntensity
             if (animation == GlyphAnimation.STATIC) {
                 stopGlyphAnimation()
-                activateGlyphs(allZones)
+                activateGlyphs(allZones, intensity)
             } else {
-                startGlyphAnimation(animation, allZones)
+                startGlyphAnimation(animation, allZones, intensity)
             }
         }
     }
@@ -688,6 +705,15 @@ class GlyphNotificationService : NotificationListenerService() {
     } catch (_: Exception) {
         false
     }
+
+    private fun systemGlyphBrightness(): Int = try {
+        Settings.Global.getInt(contentResolver, GLYPH_BRIGHTNESS, 2_500)
+    } catch (_: Exception) {
+        2_500
+    }
+
+    private fun brightnessFor(intensity: String): Int =
+        GlyphIntensity.brightnessValue(intensity, systemGlyphBrightness())
 
     private fun dayToWeekIndex(dayOfWeek: DayOfWeek): Int {
         return when (dayOfWeek) {
@@ -765,7 +791,10 @@ class GlyphNotificationService : NotificationListenerService() {
 
         for (candidate in candidates) {
             val rule = getRuleForPackage(candidate) ?: continue
-            if (!rule.matchesConversation(conversationCandidates)) continue
+            if (!rule.matchesConversation(conversationCandidates)) {
+                Log.d(TAG, "Rule $candidate filtered out: selected=${rule.conversations} candidates=$conversationCandidates")
+                continue
+            }
             return rule to rule.zones
         }
 
@@ -989,13 +1018,15 @@ class GlyphNotificationService : NotificationListenerService() {
         val normalized = zones?.toSet()?.filter { it.isNotBlank() }?.toSet()
         manualPreviewZones = if (normalized.isNullOrEmpty()) null else normalized
         manualPreviewAnimation = null
+        manualPreviewIntensity = GlyphIntensity.AUTO
         refreshGlyphs()
     }
 
-    private fun setManualPreview(animation: String?, zones: Set<String>?) {
+    private fun setManualPreview(animation: String?, zones: Set<String>?, intensity: String = GlyphIntensity.AUTO) {
         val normalized = zones?.toSet()?.filter { it.isNotBlank() }?.toSet()
         manualPreviewZones = if (normalized.isNullOrEmpty()) null else normalized
         manualPreviewAnimation = animation?.takeIf { it in GlyphAnimation.ALL }
+        manualPreviewIntensity = intensity.takeIf { it in GlyphIntensity.ALL } ?: GlyphIntensity.AUTO
         refreshGlyphs()
     }
 
@@ -1016,7 +1047,7 @@ class GlyphNotificationService : NotificationListenerService() {
     }
 
     /** Applies [zones] once (empty turns the glyphs off), keeping the session open. */
-    private fun applyZones(zones: Set<String>) {
+    private fun applyZones(zones: Set<String>, intensity: String = GlyphIntensity.AUTO) {
         val gm = glyphManager
 
         if (gm != null && ensureGlyphSession()) {
@@ -1024,10 +1055,15 @@ class GlyphNotificationService : NotificationListenerService() {
                 val builder = gm.glyphFrameBuilder
                 if (builder != null) {
                     val isPhone1Channels = resolvePhone1ChannelMode()
+                    // The Nothing service expects one brightness value per channel,
+                    // indexed by channel id (0 = off, up to 4095).
+                    val brightness = brightnessFor(intensity)
                     for (zone in zones) {
-                        buildChannelsForZone(builder, zone, isPhone1Channels)
+                        for (channel in channelsForZone(zone, isPhone1Channels)) {
+                            builder.buildChannel(channel, brightness)
+                        }
                     }
-                    if (zones.isEmpty()) gm.turnOff() else gm.toggle(builder.build())
+                    gm.toggle(builder.build())
                     return
                 }
                 Log.w(TAG, "Glyph frame builder unavailable")
@@ -1063,20 +1099,24 @@ class GlyphNotificationService : NotificationListenerService() {
         }
     }
 
-    private fun activateGlyphs(zones: Set<String>) {
-        applyZones(zones)
-        Log.d(TAG, "Glyphs activated for zones: $zones")
+    private fun activateGlyphs(zones: Set<String>, intensity: String = GlyphIntensity.AUTO) {
+        applyZones(zones, intensity)
+        Log.d(TAG, "Glyphs activated for zones: $zones intensity=$intensity")
     }
 
     /**
      * Plays [animation] over [zones] until the next refresh cancels it.
      * Frames go through the glyph executor so SDK calls stay serialized.
      */
-    private fun startGlyphAnimation(animation: String, zones: Set<String>) {
+    private fun startGlyphAnimation(
+        animation: String,
+        zones: Set<String>,
+        intensity: String = GlyphIntensity.AUTO
+    ) {
         stopGlyphAnimation()
         val frames = GlyphAnimator.framesFor(animation, zones)
         if (frames.isEmpty()) {
-            activateGlyphs(zones)
+            activateGlyphs(zones, intensity)
             return
         }
 
@@ -1089,7 +1129,7 @@ class GlyphNotificationService : NotificationListenerService() {
                 index++
                 glyphExecutor.execute {
                     if (generation != animationGeneration) return@execute
-                    applyZones(frame.zones)
+                    applyZones(frame.zones, intensity)
                 }
                 handler.postDelayed(this, frame.durationMs)
             }
@@ -1139,53 +1179,47 @@ class GlyphNotificationService : NotificationListenerService() {
         }
     }
 
-    private fun buildChannelsForZone(builder: GlyphFrame.Builder, zone: String, isPhone1: Boolean) {
+    private fun channelsForZone(zone: String, isPhone1: Boolean): List<Int> {
+        val channels = mutableListOf<Int>()
         if (isPhone1) {
             when (zone) {
-                "CAMERA" -> builder.buildChannel(CH_P1_A1)
-                "DIAGONAL" -> builder.buildChannel(CH_P1_B1)
-                "BATTERY" -> {
-                    for (ch in CH_P1_C1_TO_C4) builder.buildChannel(ch)
-                }
-                "CENTER" -> {
-                    for (ch in CH_P1_D1_1_TO_D1_8) builder.buildChannel(ch)
-                }
-                "BOTTOM" -> builder.buildChannel(CH_P1_E1)
+                "CAMERA" -> channels.add(CH_P1_A1)
+                "DIAGONAL" -> channels.add(CH_P1_B1)
+                "BATTERY" -> channels.addAll(CH_P1_C1_TO_C4)
+                "CENTER" -> channels.addAll(CH_P1_D1_1_TO_D1_8)
+                "BOTTOM" -> channels.add(CH_P1_E1)
                 else -> Log.w(TAG, "Unknown Phone(1) zone: $zone")
             }
         } else {
             when (zone) {
-                "TOP_LEFT" -> builder.buildChannel(CH_P2_A1)
-                "TOP_RIGHT" -> builder.buildChannel(CH_P2_A2)
-                "CAMERA" -> builder.buildChannel(CH_P2_B1)
-                "STRIP_LEFT" -> builder.buildChannel(CH_P2_C2)
-                "STRIP_RIGHT" -> {
-                    for (ch in CH_P2_C1) builder.buildChannel(ch)
-                }
+                "TOP_LEFT" -> channels.add(CH_P2_A1)
+                "TOP_RIGHT" -> channels.add(CH_P2_A2)
+                "CAMERA" -> channels.add(CH_P2_B1)
+                "STRIP_LEFT" -> channels.add(CH_P2_C2)
+                "STRIP_RIGHT" -> channels.addAll(CH_P2_C1)
                 "STRIP" -> {
                     // Backward compatibility for old saved mappings.
-                    for (ch in CH_P2_C1) builder.buildChannel(ch)
-                    builder.buildChannel(CH_P2_C2)
+                    channels.addAll(CH_P2_C1)
+                    channels.add(CH_P2_C2)
                 }
-                "CURVE_LEFT" -> builder.buildChannel(CH_P2_C3)
-                "CURVE_BOTTOM_LEFT" -> builder.buildChannel(CH_P2_C4)
-                "CURVE_BOTTOM_RIGHT" -> builder.buildChannel(CH_P2_C5)
-                "CURVE_RIGHT" -> builder.buildChannel(CH_P2_C6)
+                "CURVE_LEFT" -> channels.add(CH_P2_C3)
+                "CURVE_BOTTOM_LEFT" -> channels.add(CH_P2_C4)
+                "CURVE_BOTTOM_RIGHT" -> channels.add(CH_P2_C5)
+                "CURVE_RIGHT" -> channels.add(CH_P2_C6)
                 "CURVE" -> {
                     // Backward compatibility for old saved mappings.
-                    builder.buildChannel(CH_P2_C2)
-                    builder.buildChannel(CH_P2_C3)
-                    builder.buildChannel(CH_P2_C4)
-                    builder.buildChannel(CH_P2_C5)
-                    builder.buildChannel(CH_P2_C6)
+                    channels.add(CH_P2_C2)
+                    channels.add(CH_P2_C3)
+                    channels.add(CH_P2_C4)
+                    channels.add(CH_P2_C5)
+                    channels.add(CH_P2_C6)
                 }
-                "USB" -> {
-                    for (ch in CH_P2_D1_1_TO_D1_8) builder.buildChannel(ch)
-                }
-                "BOTTOM" -> builder.buildChannel(CH_P2_E1)
+                "USB" -> channels.addAll(CH_P2_D1_1_TO_D1_8)
+                "BOTTOM" -> channels.add(CH_P2_E1)
                 else -> Log.w(TAG, "Unknown Phone(2) zone: $zone")
             }
         }
+        return channels
     }
 
     private fun turnOffGlyphs() {

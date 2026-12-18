@@ -193,6 +193,11 @@
     <string name="glyph_anim_breathing">Breathing</string>
     <string name="glyph_anim_wave">Wave</string>
     <string name="glyph_anim_ping_pong">Ping-pong</string>
+    <string name="glyph_notif_intensity_title">Intensity</string>
+    <string name="glyph_intensity_auto">Auto (system brightness)</string>
+    <string name="glyph_intensity_low">Low</string>
+    <string name="glyph_intensity_mid">Mid</string>
+    <string name="glyph_intensity_high">High</string>
 
     <!-- Glyph Zone Names - Phone 1 -->
     <string name="glyph_zone_p1_camera">Camera</string>
