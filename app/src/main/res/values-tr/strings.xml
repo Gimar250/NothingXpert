@@ -143,6 +143,11 @@
     <string name="glyph_notif_no_mappings">Henüz uygulama yapılandırılmadı.\nUygulama eklemek için + simgesine dokunun.</string>
     <string name="glyph_notif_mapping_deleted">Eşleme kaldırıldı</string>
     <string name="glyph_notif_select_zones">Glyph bölgelerini seçin</string>
+    <string name="glyph_notif_intensity_title">Yoğunluk</string>
+    <string name="glyph_intensity_auto">Otomatik (sistem parlaklığı)</string>
+    <string name="glyph_intensity_low">Düşük</string>
+    <string name="glyph_intensity_mid">Orta</string>
+    <string name="glyph_intensity_high">Yüksek</string>
     <string name="glyph_notif_select_app">Bir uygulama seçin</string>
     <string name="glyph_notif_no_zones_selected">Lütfen en az bir bölge seçin</string>
     <string name="glyph_notif_app_already_mapped">Bu uygulama zaten yapılandırılmış</string>

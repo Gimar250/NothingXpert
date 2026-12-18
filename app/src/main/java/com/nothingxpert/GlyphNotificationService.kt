@@ -118,7 +118,7 @@ class GlyphNotificationService : NotificationListenerService() {
         Thread(r, "GlyphNotif-Worker").apply { isDaemon = true }
     }
 
-    private data class ActiveLighting(val zones: Set<String>, val animation: String, val intensity: String)
+    private data class ActiveLighting(val zones: Set<String>, val animation: String)
 
     // Track active notification keys → their lighting, in arrival order.
     // When all are dismissed, glyphs turn off. The most recent entry wins.
@@ -587,8 +587,7 @@ class GlyphNotificationService : NotificationListenerService() {
             activeNotifications.remove(key)
             activeNotifications[key] = ActiveLighting(
                 zones,
-                resolved.first.animation,
-                resolved.first.intensity
+                resolved.first.animation
             )
             essentialEmpty = activeEssentialNotifications.isEmpty()
         }
@@ -662,13 +661,10 @@ class GlyphNotificationService : NotificationListenerService() {
 
         val allZones: Set<String>
         var newestAnimation = GlyphAnimation.STATIC
-        var newestIntensity = GlyphIntensity.AUTO
         synchronized(activeNotifications) {
             val activeZones = activeNotifications.values.flatMap { it.zones }
             newestAnimation = activeNotifications.values.lastOrNull()?.animation
                 ?: GlyphAnimation.STATIC
-            newestIntensity = activeNotifications.values.lastOrNull()?.intensity
-                ?: GlyphIntensity.AUTO
             val previewZones = manualPreviewZones ?: emptySet()
             val merged = (activeZones + previewZones).toMutableSet()
             if (activeEssentialNotifications.isNotEmpty()) {
@@ -698,7 +694,16 @@ class GlyphNotificationService : NotificationListenerService() {
             } else {
                 newestAnimation
             }
-            val intensity = if (manualPreviewZones != null) manualPreviewIntensity else newestIntensity
+            // One intensity for the whole frame: the glyph service takes a single
+            // brightness for every channel of the frame, so it is a global option.
+            val intensity = if (manualPreviewZones != null) {
+                manualPreviewIntensity
+            } else {
+                prefs.getString(
+                    GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_INTENSITY,
+                    GlyphIntensity.AUTO
+                ) ?: GlyphIntensity.AUTO
+            }
             if (animation == GlyphAnimation.STATIC) {
                 stopGlyphAnimation()
                 activateGlyphs(allZones, intensity)
@@ -869,9 +874,10 @@ class GlyphNotificationService : NotificationListenerService() {
             }
         }
 
-        // Wildcard rules ("*") match notifications from any app by conversation name.
+        // Wildcard rules ("*") match notifications from any app: all notifications,
+        // or only the selected conversations.
         for (rule in getRulesForPackage(GlyphRule.WILDCARD_PACKAGE)) {
-            if (rule.filterMode == GlyphRule.FilterMode.SELECTED &&
+            if (rule.filterMode == GlyphRule.FilterMode.ALL ||
                 rule.matchesConversation(conversationCandidates)
             ) {
                 return rule to rule.zones

@@ -30,9 +30,11 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         const val PREF_GLYPH_NOTIF_SCREEN_ON = "pref_glyph_notif_screen_on"
         const val PREF_GLYPH_NOTIF_RESPECT_DND = "pref_glyph_notif_respect_dnd"
         const val PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF = "pref_glyph_notif_relight_on_screen_off"
+        const val PREF_GLYPH_NOTIF_INTENSITY = "pref_glyph_notif_intensity"
     }
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var intensitySummary: TextView
     private lateinit var recyclerView: RecyclerView
     private lateinit var emptyState: TextView
     private lateinit var adapter: MappingAdapter
@@ -146,36 +148,69 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                 (12 * resources.displayMetrics.density).toInt()
             )
         })
-        addOptionRows(
-            container,
-            listOf(
-                Option(R.string.glyph_notif_screen_on_title, R.string.glyph_notif_screen_on_summary, PREF_GLYPH_NOTIF_SCREEN_ON, false),
-                Option(R.string.glyph_notif_respect_dnd_title, R.string.glyph_notif_respect_dnd_summary, PREF_GLYPH_NOTIF_RESPECT_DND, false),
-                Option(R.string.glyph_notif_relight_title, R.string.glyph_notif_relight_summary, PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
-            )
+        val group = listOf(
+            Option(R.string.glyph_notif_screen_on_title, R.string.glyph_notif_screen_on_summary, PREF_GLYPH_NOTIF_SCREEN_ON, false),
+            Option(R.string.glyph_notif_respect_dnd_title, R.string.glyph_notif_respect_dnd_summary, PREF_GLYPH_NOTIF_RESPECT_DND, false),
+            Option(R.string.glyph_notif_relight_title, R.string.glyph_notif_relight_summary, PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
         )
+        // Intensity joins the group as its last row (a value row, not a switch).
+        addOptionRows(container, group, tailRows = 1)
+        addIntensityRow(container, group.size, group.size + 1)
     }
 
-    private fun addOptionRows(container: LinearLayout, options: List<Option>) {
-        val firstTopMargin = (12 * resources.displayMetrics.density).toInt()
+    /**
+     * Intensity is one setting, not one per rule: a glyph frame carries a single
+     * brightness for all its channels, so the newest notification's value would win
+     * for every light anyway.
+     */
+    private fun addIntensityRow(container: LinearLayout, index: Int, total: Int) {
+        val row = inflateOptionRow(container, index, total)
+        row.findViewById<TextView>(android.R.id.title).text =
+            getString(R.string.glyph_notif_intensity_title)
+        intensitySummary = row.findViewById(android.R.id.summary)
+
+        val widgetFrame = row.findViewById<ViewGroup>(android.R.id.widget_frame)
+        val chevron = ImageView(this).apply {
+            setImageResource(R.drawable.ic_chevron_right)
+            val tint = android.util.TypedValue()
+            if (theme.resolveAttribute(com.google.android.material.R.attr.colorOnSurfaceVariant, tint, true)) {
+                setColorFilter(tint.data)
+            }
+        }
+        widgetFrame.addView(chevron)
+
+        row.setOnClickListener { showIntensityPicker() }
+        updateIntensityRow()
+        container.addView(row)
+    }
+
+    private fun currentIntensity(): String =
+        prefs.getString(PREF_GLYPH_NOTIF_INTENSITY, GlyphIntensity.AUTO) ?: GlyphIntensity.AUTO
+
+    private fun updateIntensityRow() {
+        intensitySummary.text = getString(intensityLabelRes(currentIntensity()))
+    }
+
+    private fun showIntensityPicker() {
+        val labels = GlyphIntensity.ALL.map { getString(intensityLabelRes(it)) }.toTypedArray()
+        val checked = GlyphIntensity.ALL.indexOf(currentIntensity()).coerceAtLeast(0)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.glyph_notif_intensity_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                prefs.edit().putString(PREF_GLYPH_NOTIF_INTENSITY, GlyphIntensity.ALL[which]).commit()
+                PrefsUtil.ensurePrefsAccessible(this)
+                updateIntensityRow()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun addOptionRows(container: LinearLayout, options: List<Option>, tailRows: Int = 0) {
+        val total = options.size + tailRows
 
         options.forEachIndexed { index, option ->
-            val row = layoutInflater.inflate(R.layout.custom_preference_switch, container, false)
-            row.clipToOutline = true
-            row.setBackgroundResource(
-                when {
-                    options.size == 1 -> R.drawable.container_single
-                    index == 0 -> R.drawable.container_top
-                    index == options.size - 1 -> R.drawable.container_bottom
-                    else -> R.drawable.container_mid
-                }
-            )
-            (row.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
-                // The container already applies the side inset used by the other screens.
-                params.marginStart = 0
-                params.marginEnd = 0
-                params.topMargin = if (index == 0) firstTopMargin else 0
-            }
+            val row = inflateOptionRow(container, index, total)
 
             row.findViewById<TextView>(android.R.id.title).text = getString(option.titleRes)
             row.findViewById<TextView>(android.R.id.summary).text = getString(option.summaryRes)
@@ -199,6 +234,27 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             }
             container.addView(row)
         }
+    }
+
+    /** Inflates one preference row, rounding the container by its position in the group. */
+    private fun inflateOptionRow(container: LinearLayout, index: Int, total: Int): View {
+        val row = layoutInflater.inflate(R.layout.custom_preference_switch, container, false)
+        row.clipToOutline = true
+        row.setBackgroundResource(
+            when {
+                total == 1 -> R.drawable.container_single
+                index == 0 -> R.drawable.container_top
+                index == total - 1 -> R.drawable.container_bottom
+                else -> R.drawable.container_mid
+            }
+        )
+        (row.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
+            // The container already applies the side inset used by the other screens.
+            params.marginStart = 0
+            params.marginEnd = 0
+            params.topMargin = if (index == 0) (12 * resources.displayMetrics.density).toInt() else 0
+        }
+        return row
     }
 
     private fun setupMappingsList() {
