@@ -58,7 +58,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         }
 
         // Handle navigation bar / gesture insets so list and FAB clear the gesture bar
-        val contentScroll = findViewById<android.widget.ScrollView>(R.id.content_scroll)
+        val contentScroll = findViewById<View>(R.id.content_scroll)
         val fabAdd = findViewById<FloatingActionButton>(R.id.fab_add)
         val fabBaseMarginPx = (fabAdd.layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin
         ViewCompat.setOnApplyWindowInsetsListener(contentScroll) { view, insets ->
@@ -345,6 +345,8 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_glyph_app_mapping, parent, false)
+            // Keeps the ripple inside the rounded row background.
+            view.clipToOutline = true
             FontHelper.applyToView(parent.context, view)
             return ViewHolder(view)
         }

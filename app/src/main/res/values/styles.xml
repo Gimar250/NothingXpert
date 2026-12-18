@@ -53,11 +53,11 @@
         <item name="android:textSize">19sp</item>
     </style>
 
-    <style name="TextAppearance.Preference.Title" parent="TextAppearance.Material3.TitleMedium">
+    <style name="TextAppearance.Preference.Title" parent="TextAppearance.NothingXpert.RowTitle">
         <item name="lineHeight">20sp</item>
     </style>
 
-    <style name="TextAppearance.Preference.Summary" parent="TextAppearance.Material3.BodyMedium">
+    <style name="TextAppearance.Preference.Summary" parent="TextAppearance.NothingXpert.Summary">
         <item name="lineHeight">18sp</item>
         <item name="android:layout_marginTop">2dp</item>
     </style>

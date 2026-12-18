@@ -2,8 +2,6 @@ package com.nothingxpert.ui.preferences
 
 import android.content.Context
 import android.util.AttributeSet
-import android.util.TypedValue
-import android.view.View
 import android.view.ViewGroup
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceViewHolder
@@ -35,27 +33,10 @@ class MaterialPreferenceCategory @JvmOverloads constructor(
 
         if (position == 0) {
             layoutParams.topMargin = MiscUtils.dpToPx(12)
-            setMinHeight(true, holder.itemView)
         } else if (position != RecyclerView.NO_POSITION) {
             layoutParams.topMargin = 0
-            setMinHeight(false, holder.itemView)
         }
 
         holder.itemView.layoutParams = layoutParams
-    }
-
-    private fun setMinHeight(zero: Boolean, view: View) {
-        if (zero) {
-            view.minimumHeight = 0
-        } else {
-            val typedValue = TypedValue()
-            if (context.theme.resolveAttribute(android.R.attr.listPreferredItemHeight, typedValue, true)) {
-                val minHeight = TypedValue.complexToDimensionPixelSize(
-                    typedValue.data,
-                    context.resources.displayMetrics
-                )
-                view.minimumHeight = minHeight
-            }
-        }
     }
 }
