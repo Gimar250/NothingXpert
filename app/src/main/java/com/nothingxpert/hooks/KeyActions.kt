@@ -51,11 +51,12 @@ object KeyActions {
         if (registered || context == null) return
         try {
             val filter = IntentFilter(HookEntry.ACTION_KEY_ACTIONS_CHANGED)
+            // Signature permission: only this module (same signing key) may push remaps.
             context.registerReceiver(object : BroadcastReceiver() {
                 override fun onReceive(context: Context?, intent: Intent?) {
                     if (intent != null) updateFrom(intent)
                 }
-            }, filter, Context.RECEIVER_EXPORTED)
+            }, filter, "com.nothingxpert.permission.APP_LOCK", null)
             registered = true
         } catch (t: Throwable) {
             android.util.Log.e("NothingXpert/KeyActions", "registerReceiver failed", t)

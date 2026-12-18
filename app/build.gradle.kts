@@ -18,10 +18,11 @@ android {
         versionName = "1.6"
     }
 
+    val keystorePropertiesFile = rootProject.file("app/keystore.properties")
+    val hasReleaseKeystore = keystorePropertiesFile.exists()
     signingConfigs {
-        create("release") {
-            val keystorePropertiesFile = rootProject.file("app/keystore.properties")
-            if (keystorePropertiesFile.exists()) {
+        if (hasReleaseKeystore) {
+            create("release") {
                 val keystoreProperties = Properties()
                 FileInputStream(keystorePropertiesFile).use { stream ->
                     keystoreProperties.load(stream)
@@ -38,7 +39,11 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            // Only sign when the keystore is configured; otherwise assembleRelease
+            // fails with "Keystore file not set" instead of producing an unsigned APK.
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             isMinifyEnabled = false

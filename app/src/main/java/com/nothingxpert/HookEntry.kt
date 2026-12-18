@@ -168,6 +168,8 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
                     ctx,
                     receiver,
                     filter,
+                    "com.nothingxpert.permission.APP_LOCK",
+                    null,
                     ContextCompat.RECEIVER_EXPORTED
                 )
                 imeReceiver = receiver
