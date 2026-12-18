@@ -29,8 +29,8 @@
 		<ImageView
 			android:background="@drawable/main_preference_icon_bg"
 			android:id="@+id/category_icon"
-			android:layout_width="40dp"
-			android:layout_height="40dp"
+			android:layout_width="@dimen/app_icon_row"
+			android:layout_height="@dimen/app_icon_row"
 			android:contentDescription="@android:string/untitled"
 			android:scaleType="centerInside"
 			android:padding="8dp"

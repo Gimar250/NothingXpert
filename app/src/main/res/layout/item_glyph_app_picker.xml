@@ -12,8 +12,8 @@
 
     <ImageView
         android:id="@+id/app_icon"
-        android:layout_width="36dp"
-        android:layout_height="36dp"
+        android:layout_width="@dimen/app_icon_row"
+        android:layout_height="@dimen/app_icon_row"
         android:scaleType="centerCrop"
         android:contentDescription="@android:string/untitled" />
 

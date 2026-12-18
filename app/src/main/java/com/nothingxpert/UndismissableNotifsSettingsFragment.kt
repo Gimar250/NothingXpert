@@ -129,6 +129,8 @@ class UndismissableNotifsSettingsFragment : Fragment() {
         }
         list = if (sortDescending) list.sortedByDescending { it.label.lowercase() } else list.sortedBy { it.label.lowercase() }
         adapter.updateData(list, selectedSet)
+        view?.findViewById<android.widget.TextView>(R.id.empty_state)?.visibility =
+            if (list.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
     }
 
     data class AppInfo(val label: String, val packageName: String, val icon: android.graphics.drawable.Drawable)

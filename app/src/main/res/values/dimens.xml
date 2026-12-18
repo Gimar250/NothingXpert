@@ -6,4 +6,5 @@
     <!-- Preferences -->
 	<dimen name="preference_padding_horizontal">24dp</dimen>
 	<dimen name="preference_padding_vertical">16dp</dimen>
+    <dimen name="app_icon_row">40dp</dimen>
 </resources>

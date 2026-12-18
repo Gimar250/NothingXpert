@@ -39,6 +39,7 @@
     <string name="pref_double_tap_wake_title">Double tap to wake</string>
     <string name="pref_double_tap_wake_summary">Disable single tap to wake and require double tap</string>
     <string name="app_lock_title">App Lock</string>
+    <string name="app_lock_no_apps">No apps match the current filter.</string>
     <string name="app_lock_summary">Pick which apps should ask for unlock</string>
     <string name="app_lock_sort">Sort</string>
     <string name="app_lock_filter">Filter</string>
