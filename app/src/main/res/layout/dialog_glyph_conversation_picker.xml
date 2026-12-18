@@ -14,7 +14,7 @@
         android:id="@+id/empty_conversations"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/glyph_notif_no_conversations_detected"
+        android:text="@string/glyph_notif_no_contacts"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="14sp"
         android:gravity="center"

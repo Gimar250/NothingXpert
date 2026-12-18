@@ -1,13 +1,18 @@
 package com.nothingxpert
 
+import android.Manifest
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
+import android.provider.ContactsContract
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -15,18 +20,22 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
- * Picker for the conversations (groups/contacts) that trigger a glyph rule.
+ * Picker for the contacts that trigger a glyph rule.
  * The first row selects "all notifications of this app".
  */
 class GlyphConversationPickerDialog : DialogFragment() {
 
     companion object {
-        private const val TAG = "GlyphConvPicker"
+        private const val TAG = "GlyphContactPicker"
         private const val ARG_PACKAGE = "arg_package"
         private const val ARG_MODE = "arg_mode"
         private const val ARG_SELECTED = "arg_selected"
 
         private var onResult: ((filterMode: String, conversations: List<String>) -> Unit)? = null
+
+        fun hasContactsPermission(context: android.content.Context): Boolean =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+                PackageManager.PERMISSION_GRANTED
 
         fun show(
             fm: FragmentManager,
@@ -47,39 +56,38 @@ class GlyphConversationPickerDialog : DialogFragment() {
         }
     }
 
-    private lateinit var adapter: ConversationAdapter
-    private lateinit var prefs: SharedPreferences
-    private lateinit var packageName: String
+    private lateinit var adapter: ContactAdapter
     private var allMode = true
 
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val context = requireContext()
-        packageName = arguments?.getString(ARG_PACKAGE) ?: return super.onCreateDialog(savedInstanceState)
+        val packageName = arguments?.getString(ARG_PACKAGE).orEmpty()
         allMode = (arguments?.getString(ARG_MODE) ?: GlyphRule.FilterMode.ALL) == GlyphRule.FilterMode.ALL
         val selected = arguments?.getStringArrayList(ARG_SELECTED)?.toSet() ?: emptySet()
 
-        prefs = AppPrefs.get(context)
-        val conversations = GlyphNotificationUtils.loadDetectedConversations(
-            prefs,
-            packageName.takeUnless { it == GlyphRule.WILDCARD_PACKAGE }
-        )
+        val contacts = if (hasContactsPermission(context)) loadContacts() else emptyList()
 
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_conversation_picker, null)
         val recycler = view.findViewById<RecyclerView>(R.id.recycler_conversations)
         val empty = view.findViewById<TextView>(R.id.empty_conversations)
 
-        adapter = ConversationAdapter(
-            items = conversations,
+        adapter = ContactAdapter(
+            items = contacts,
             allMode = allMode,
             selected = selected,
             appLabel = appLabel(packageName)
-        ) { mode, _ ->
+        ) { mode ->
             allMode = mode == GlyphRule.FilterMode.ALL
         }
         recycler.layoutManager = LinearLayoutManager(context)
         recycler.adapter = adapter
 
-        empty.visibility = if (conversations.isEmpty()) View.VISIBLE else View.GONE
+        empty.text = if (!hasContactsPermission(context)) {
+            getString(R.string.glyph_notif_contacts_permission_needed)
+        } else {
+            getString(R.string.glyph_notif_no_contacts)
+        }
+        empty.visibility = if (contacts.isEmpty()) View.VISIBLE else View.GONE
 
         return MaterialAlertDialogBuilder(context)
             .setTitle(R.string.glyph_notif_conversations_title)
@@ -96,6 +104,34 @@ class GlyphConversationPickerDialog : DialogFragment() {
                 onResult = null
             }
             .create()
+    }
+
+    private data class ContactRow(val name: String, val photoUri: String?)
+
+    private fun loadContacts(): List<ContactRow> {
+        val rows = LinkedHashMap<String, String?>()
+        try {
+            val cursor = requireContext().contentResolver.query(
+                ContactsContract.Contacts.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+                    ContactsContract.Contacts.PHOTO_THUMBNAIL_URI
+                ),
+                null,
+                null,
+                "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} COLLATE NOCASE ASC"
+            )
+            cursor?.use {
+                while (it.moveToNext()) {
+                    val name = it.getString(0)?.trim().orEmpty()
+                    if (name.isEmpty()) continue
+                    rows.putIfAbsent(name, it.getString(1))
+                }
+            }
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "Failed to load contacts: ${e.message}")
+        }
+        return rows.map { (name, photo) -> ContactRow(name, photo) }
     }
 
     private fun appLabel(packageName: String): String? {
@@ -115,13 +151,13 @@ class GlyphConversationPickerDialog : DialogFragment() {
 
     // --- Adapter ---
 
-    private class ConversationAdapter(
-        private val items: List<DetectedConversation>,
+    private class ContactAdapter(
+        private val items: List<ContactRow>,
         allMode: Boolean,
         selected: Set<String>,
         private val appLabel: String?,
-        private val onModeChanged: (String, Set<String>) -> Unit
-    ) : RecyclerView.Adapter<ConversationAdapter.ViewHolder>() {
+        private val onModeChanged: (String) -> Unit
+    ) : RecyclerView.Adapter<ContactAdapter.ViewHolder>() {
 
         private var allChecked = allMode
         private val checked = selected.toMutableSet()
@@ -150,26 +186,29 @@ class GlyphConversationPickerDialog : DialogFragment() {
                 holder.itemView.setOnClickListener {
                     allChecked = true
                     checked.clear()
-                    onModeChanged(GlyphRule.FilterMode.ALL, emptySet())
+                    onModeChanged(GlyphRule.FilterMode.ALL)
                     notifyDataSetChanged()
                 }
                 return
             }
 
-            val conversation = items[position - 1]
-            holder.icon.setImageResource(R.drawable.ic_settings_apps)
-            holder.title.text = conversation.title
-            holder.subtitle.text = if (conversation.isGroup) {
-                holder.itemView.context.getString(R.string.glyph_notif_group_tag)
+            val contact = items[position - 1]
+            if (!contact.photoUri.isNullOrEmpty()) {
+                try {
+                    holder.icon.setImageURI(Uri.parse(contact.photoUri))
+                } catch (_: Exception) {
+                    holder.icon.setImageResource(R.drawable.ic_settings_apps)
+                }
             } else {
-                holder.itemView.context.getString(R.string.glyph_notif_contact_tag)
+                holder.icon.setImageResource(R.drawable.ic_settings_apps)
             }
-            holder.check.isChecked = checked.contains(conversation.title)
+            holder.title.text = contact.name
+            holder.subtitle.visibility = View.GONE
+            holder.check.isChecked = checked.contains(contact.name)
             holder.itemView.setOnClickListener {
                 allChecked = false
-                val title = conversation.title
-                if (!checked.remove(title)) checked.add(title)
-                onModeChanged(GlyphRule.FilterMode.SELECTED, checked.toSet())
+                if (!checked.remove(contact.name)) checked.add(contact.name)
+                onModeChanged(GlyphRule.FilterMode.SELECTED)
                 notifyDataSetChanged()
             }
         }

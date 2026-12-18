@@ -1,5 +1,6 @@
 package com.nothingxpert
 
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,11 +18,13 @@ data class GlyphRule(
     val animation: String = GlyphAnimation.STATIC,
     val intensity: String = GlyphIntensity.AUTO,
     val filterMode: String = FilterMode.ALL,
-    val conversations: List<String> = emptyList()
+    val conversations: List<String> = emptyList(),
+    val id: String = packageName
 ) {
     val isWildcard: Boolean get() = packageName == WILDCARD_PACKAGE
 
     fun toJson(): String = JSONObject().apply {
+        put("id", id)
         put("pkg", packageName)
         put("zones", JSONArray(zones.toList()))
         put("animation", animation)
@@ -63,7 +66,8 @@ data class GlyphRule(
                     .takeIf { it in GlyphIntensity.ALL } ?: GlyphIntensity.AUTO,
                 filterMode = o.optString("filter", FilterMode.ALL)
                     .takeIf { it == FilterMode.ALL || it == FilterMode.SELECTED } ?: FilterMode.ALL,
-                conversations = o.optJSONArray("conversations").toStringList()
+                conversations = o.optJSONArray("conversations").toStringList(),
+                id = o.optString("id").ifBlank { pkg }
             )
         } catch (_: Exception) {
             null
@@ -81,18 +85,42 @@ data class GlyphRule(
         fun parse(raw: String): GlyphRule? =
             if (raw.trimStart().startsWith("{")) fromJson(raw) else fromLegacy(raw)
 
-        /** Parses a stored rule set, keeping the last rule per package. */
-        fun parseAll(raw: Set<String>?): List<GlyphRule> {
-            val byPackage = LinkedHashMap<String, GlyphRule>()
-            raw.orEmpty().forEach { entry ->
-                val rule = parse(entry) ?: return@forEach
-                byPackage[rule.packageName] = rule
-            }
-            return byPackage.values.toList()
-        }
+        /** Parses every stored rule entry, preserving their order. */
+        fun parseAll(raw: Collection<String>?): List<GlyphRule> =
+            raw.orEmpty().mapNotNull { parse(it) }
+    }
+}
 
-        fun encodeAll(rules: Collection<GlyphRule>): Set<String> =
-            rules.map { it.toJson() }.toSet()
+/**
+ * Ordered rule storage. Rules are kept as a JSON array so several rules can
+ * share an app, and the first matching rule wins.
+ */
+object GlyphRuleStore {
+    private const val KEY = GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS
+
+    fun load(prefs: SharedPreferences): List<GlyphRule> {
+        val raw = prefs.all[KEY] ?: return emptyList()
+        val rules = when (raw) {
+            is String -> parseArray(raw)
+            is Set<*> -> raw.filterIsInstance<String>().mapNotNull { GlyphRule.parse(it) }
+            else -> emptyList()
+        }
+        // Migrate legacy string-set storage to the ordered array format.
+        if (raw !is String) save(prefs, rules)
+        return rules
+    }
+
+    fun save(prefs: SharedPreferences, rules: List<GlyphRule>) {
+        val array = JSONArray()
+        rules.forEach { array.put(JSONObject(it.toJson())) }
+        prefs.edit().putString(KEY, array.toString()).commit()
+    }
+
+    private fun parseArray(raw: String): List<GlyphRule> = try {
+        val array = JSONArray(raw)
+        (0 until array.length()).mapNotNull { GlyphRule.fromJson(array.optString(it)) }
+    } catch (_: Exception) {
+        emptyList()
     }
 }
 

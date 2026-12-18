@@ -128,13 +128,17 @@ class GlyphNotificationService : NotificationListenerService() {
     @Volatile private var animationGeneration = 0
     private var animationRunnable: Runnable? = null
 
+    // The glyph service drops the session when the screen turns on; reopen it on
+    // the next refresh so active notifications can light again.
+    @Volatile private var reopenSessionOnNextRefresh = false
+
     // Track active Essential notification keys separately.
     // These do not directly drive custom frames unless another custom notification is active.
     private val activeEssentialNotifications = mutableSetOf<String>()
 
-    // Cache of package → rule mappings for quick lookup
+    // Cache of package → ordered rules for quick lookup
     @Volatile
-    private var mappingsCache: Map<String, GlyphRule>? = null
+    private var mappingsCache: Map<String, List<GlyphRule>>? = null
 
     // Package label cache used for substitute app-name fallback matching.
     private val appLabelCache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -188,10 +192,21 @@ class GlyphNotificationService : NotificationListenerService() {
     private val screenStateReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF,
+                Intent.ACTION_SCREEN_OFF -> {
+                    if (prefs.getBoolean(
+                            GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF,
+                            true
+                        )
+                    ) {
+                        reopenSessionOnNextRefresh = true
+                    }
+                    Log.d(TAG, "Screen off; forcing glyph refresh")
+                    refreshGlyphs()
+                }
                 Intent.ACTION_SCREEN_ON,
                 Intent.ACTION_USER_PRESENT -> {
-                    Log.d(TAG, "Screen state changed: action=${intent.action}; forcing glyph refresh")
+                    reopenSessionOnNextRefresh = true
+                    Log.d(TAG, "Screen on (${intent.action}); forcing glyph refresh")
                     refreshGlyphs()
                 }
             }
@@ -591,6 +606,10 @@ class GlyphNotificationService : NotificationListenerService() {
     }
 
     private fun refreshGlyphsBlocking() {
+        if (reopenSessionOnNextRefresh) {
+            reopenSessionOnNextRefresh = false
+            isSessionOpen = false
+        }
         // Skip expensive Essential notification sync when only showing a picker preview
         // with no real notifications tracked — avoids blocking root calls for a UI-only action.
         val previewOnly = manualPreviewZones != null && synchronized(activeNotifications) {
@@ -615,6 +634,14 @@ class GlyphNotificationService : NotificationListenerService() {
                 merged.add(essentialOverlayZone())
             }
             allZones = merged.toSet()
+        }
+
+        val screenOn = (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive == true
+        val keepWithScreenOn =
+            prefs.getBoolean(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_SCREEN_ON, false)
+        if (screenOn && !keepWithScreenOn) {
+            turnOffGlyphs()
+            return
         }
 
         if (isWithinGlyphBedtime() || isGlyphInterfaceDisabled()) {
@@ -731,13 +758,13 @@ class GlyphNotificationService : NotificationListenerService() {
     //  Glyph control
     // ════════════════════════════════════════
 
-    private fun getRuleForPackage(packageName: String): GlyphRule? {
+    private fun getRulesForPackage(packageName: String): List<GlyphRule> {
         var cache = mappingsCache
         if (cache == null) {
             cache = buildMappingsCache()
             mappingsCache = cache
         }
-        return cache[packageName]
+        return cache[packageName].orEmpty()
     }
 
     private fun resolveRuleForNotification(sbn: StatusBarNotification): Pair<GlyphRule, Set<String>>? {
@@ -790,27 +817,32 @@ class GlyphNotificationService : NotificationListenerService() {
         }
 
         for (candidate in candidates) {
-            val rule = getRuleForPackage(candidate) ?: continue
-            if (!rule.matchesConversation(conversationCandidates)) {
-                Log.d(TAG, "Rule $candidate filtered out: selected=${rule.conversations} candidates=$conversationCandidates")
-                continue
+            for (rule in getRulesForPackage(candidate)) {
+                if (!rule.matchesConversation(conversationCandidates)) {
+                    Log.d(
+                        TAG,
+                        "Rule ${rule.id} ($candidate) filtered out: selected=${rule.conversations} candidates=$conversationCandidates"
+                    )
+                    continue
+                }
+                return rule to rule.zones
             }
-            return rule to rule.zones
         }
 
-        // Wildcard rule ("*") matches notifications from any app by conversation name.
-        val wildcard = getRuleForPackage(GlyphRule.WILDCARD_PACKAGE)
-        if (wildcard != null && wildcard.filterMode == GlyphRule.FilterMode.SELECTED &&
-            wildcard.matchesConversation(conversationCandidates)
-        ) {
-            return wildcard to wildcard.zones
+        // Wildcard rules ("*") match notifications from any app by conversation name.
+        for (rule in getRulesForPackage(GlyphRule.WILDCARD_PACKAGE)) {
+            if (rule.filterMode == GlyphRule.FilterMode.SELECTED &&
+                rule.matchesConversation(conversationCandidates)
+            ) {
+                return rule to rule.zones
+            }
         }
 
         // If the source is marked as Essential but not explicitly mapped,
         // still route it so refreshGlyphs can add the Essential overlay indicator.
         val essentialCandidate = candidates.firstOrNull { isEssentialPackage(it) }
         if (!essentialCandidate.isNullOrBlank()) {
-            val rule = getRuleForPackage(essentialCandidate)
+            val rule = getRulesForPackage(essentialCandidate).firstOrNull()
                 ?: GlyphRule(essentialCandidate, emptySet())
             return rule to rule.zones
         }
@@ -822,8 +854,9 @@ class GlyphNotificationService : NotificationListenerService() {
 
         if (!substituteAppName.isNullOrEmpty()) {
             val cache = mappingsCache ?: buildMappingsCache().also { mappingsCache = it }
-            for ((pkg, rule) in cache) {
+            for ((pkg, rules) in cache) {
                 if (pkg == GlyphRule.WILDCARD_PACKAGE) continue
+                val rule = rules.firstOrNull() ?: continue
                 val label = resolveAppLabel(pkg) ?: continue
                 if (label.equals(substituteAppName, ignoreCase = true)) {
                     return rule to rule.zones
@@ -834,7 +867,7 @@ class GlyphNotificationService : NotificationListenerService() {
                 resolveAppLabel(pkg)?.equals(substituteAppName, ignoreCase = true) == true
             }
             if (!essentialByLabel.isNullOrBlank()) {
-                val rule = getRuleForPackage(essentialByLabel)
+                val rule = getRulesForPackage(essentialByLabel).firstOrNull()
                     ?: GlyphRule(essentialByLabel, emptySet())
                 return rule to rule.zones
             }
@@ -1004,10 +1037,8 @@ class GlyphNotificationService : NotificationListenerService() {
         }
     }
 
-    private fun buildMappingsCache(): Map<String, GlyphRule> =
-        GlyphRule.parseAll(
-            prefs.getStringSet(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS, emptySet())
-        ).associateBy { it.packageName }
+    private fun buildMappingsCache(): Map<String, List<GlyphRule>> =
+        GlyphRuleStore.load(prefs).groupBy { it.packageName }
 
     fun invalidateMappingsCache() {
         mappingsCache = null

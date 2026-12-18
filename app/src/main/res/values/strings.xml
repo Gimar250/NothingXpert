@@ -173,6 +173,8 @@
     <string name="glyph_notif_screen_on_summary">Glyphs stay on even while the phone is in use</string>
     <string name="glyph_notif_respect_dnd_title">Skip DND and silent notifications</string>
     <string name="glyph_notif_respect_dnd_summary">Do not light glyphs when Do Not Disturb is on or the notification is silent</string>
+    <string name="glyph_notif_relight_title">Relight after screen off</string>
+    <string name="glyph_notif_relight_summary">Light pending notifications again when the screen turns off</string>
     <string name="glyph_notif_any_app">Any app (contact filter)</string>
     <string name="glyph_notif_any_app_summary">Light glyphs when selected contacts or groups message from any app</string>
     <string name="glyph_notif_zones_title">Glyph zones</string>
@@ -184,7 +186,8 @@
     <string name="glyph_notif_filter_all">All notifications</string>
     <string name="glyph_notif_filter_selected_count">%1$d conversations</string>
     <string name="glyph_notif_filter_none_selected">No conversations selected</string>
-    <string name="glyph_notif_no_conversations_detected">No conversations detected yet.\nReceive a message from this app first.</string>
+    <string name="glyph_notif_contacts_permission_needed">Contacts permission is needed to list your contacts.</string>
+    <string name="glyph_notif_no_contacts">No contacts found on this device.</string>
     <string name="glyph_notif_save">Save</string>
     <string name="glyph_notif_wildcard_needs_conversations">Select at least one conversation</string>
     <string name="glyph_anim_static">Static</string>

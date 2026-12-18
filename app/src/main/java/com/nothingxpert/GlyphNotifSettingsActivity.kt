@@ -28,6 +28,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         const val PREF_GLYPH_NOTIF_MAPPINGS = "pref_glyph_notif_mappings"
         const val PREF_GLYPH_NOTIF_SCREEN_ON = "pref_glyph_notif_screen_on"
         const val PREF_GLYPH_NOTIF_RESPECT_DND = "pref_glyph_notif_respect_dnd"
+        const val PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF = "pref_glyph_notif_relight_on_screen_off"
     }
 
     private lateinit var prefs: SharedPreferences
@@ -133,9 +134,11 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     private fun setupGlobalSwitches() {
         val switchScreenOn = findViewById<MaterialSwitch>(R.id.switch_screen_on)
         val switchRespectDnd = findViewById<MaterialSwitch>(R.id.switch_respect_dnd)
+        val switchRelight = findViewById<MaterialSwitch>(R.id.switch_relight)
 
         switchScreenOn.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, false)
         switchRespectDnd.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, false)
+        switchRelight.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
 
         findViewById<View>(R.id.card_screen_on).setOnClickListener {
             switchScreenOn.isChecked = !switchScreenOn.isChecked
@@ -151,6 +154,15 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             prefs.edit().putBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, switchRespectDnd.isChecked).commit()
         }
 
+        findViewById<View>(R.id.card_relight).setOnClickListener {
+            switchRelight.isChecked = !switchRelight.isChecked
+        }
+        switchRelight.setOnClickListener {
+            prefs.edit()
+                .putBoolean(PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, switchRelight.isChecked)
+                .commit()
+        }
+
         findViewById<View>(R.id.card_any_app).setOnClickListener {
             GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
         }
@@ -164,12 +176,12 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             items = mappings,
             isPhone1 = GlyphsActivity.isPhone1ForGlyphUi(this),
             onDelete = { mapping ->
-                removeRule(mapping.packageName)
+                removeRule(mapping.id)
                 refreshMappings()
                 Toast.makeText(this, R.string.glyph_notif_mapping_deleted, Toast.LENGTH_SHORT).show()
             },
             onEdit = { mapping ->
-                GlyphRuleEditorActivity.launch(this, mapping.packageName)
+                GlyphRuleEditorActivity.launch(this, mapping.packageName, mapping.id)
             }
         )
 
@@ -180,28 +192,26 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     private fun setupFab() {
         val fab = findViewById<FloatingActionButton>(R.id.fab_add)
         fab.setOnClickListener {
-            val existing = getRules().map { it.packageName }.toSet()
-            GlyphAppPickerDialog.show(supportFragmentManager, existing) { packageName, _ ->
+            GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
                 GlyphRuleEditorActivity.launch(this, packageName)
             }
         }
     }
 
-    private fun getRules(): List<GlyphRule> =
-        GlyphRule.parseAll(prefs.getStringSet(PREF_GLYPH_NOTIF_MAPPINGS, emptySet()))
+    private fun getRules(): List<GlyphRule> = GlyphRuleStore.load(prefs)
 
     private fun saveRules(rules: List<GlyphRule>) {
-        prefs.edit().putStringSet(PREF_GLYPH_NOTIF_MAPPINGS, GlyphRule.encodeAll(rules)).commit()
+        GlyphRuleStore.save(prefs, rules)
         PrefsUtil.ensurePrefsAccessible(this)
     }
 
-    private fun removeRule(packageName: String) {
-        saveRules(getRules().filterNot { it.packageName == packageName })
+    private fun removeRule(ruleId: String) {
+        saveRules(getRules().filterNot { it.id == ruleId })
     }
 
     private fun refreshMappings() {
         mappings.clear()
-        mappings.addAll(getRules().sortedBy { if (it.isWildcard) 0 else 1 })
+        mappings.addAll(getRules())
         adapter.notifyDataSetChanged()
         emptyState.visibility = if (mappings.isEmpty()) View.VISIBLE else View.GONE
     }

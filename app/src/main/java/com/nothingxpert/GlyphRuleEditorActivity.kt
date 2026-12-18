@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,11 +26,13 @@ class GlyphRuleEditorActivity : BaseActivity() {
 
     companion object {
         private const val EXTRA_PACKAGE = "extra_package"
+        private const val EXTRA_RULE_ID = "extra_rule_id"
 
-        fun launch(context: Context, packageName: String) {
+        fun launch(context: Context, packageName: String, ruleId: String? = null) {
             context.startActivity(
                 Intent(context, GlyphRuleEditorActivity::class.java)
                     .putExtra(EXTRA_PACKAGE, packageName)
+                    .putExtra(EXTRA_RULE_ID, ruleId)
             )
         }
     }
@@ -43,6 +46,15 @@ class GlyphRuleEditorActivity : BaseActivity() {
     private lateinit var intensityValue: TextView
     private lateinit var conversationsValue: TextView
     private lateinit var saveButton: MaterialButton
+
+    private val contactsPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) {
+                showConversationPicker()
+            } else {
+                Toast.makeText(this, R.string.glyph_notif_contacts_permission_needed, Toast.LENGTH_SHORT).show()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,9 +92,13 @@ class GlyphRuleEditorActivity : BaseActivity() {
             prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         }
 
-        rule = GlyphRule.parseAll(prefs.getStringSet(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS, emptySet()))
-            .firstOrNull { it.packageName == packageName }
-            ?: GlyphRule(packageName, emptySet())
+        val ruleId = intent.getStringExtra(EXTRA_RULE_ID)
+        rule = GlyphRuleStore.load(prefs).firstOrNull { it.id == ruleId }
+            ?: GlyphRule(
+                packageName = packageName,
+                zones = emptySet(),
+                id = java.util.UUID.randomUUID().toString()
+            )
 
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
         toolbar.title = if (packageName == GlyphRule.WILDCARD_PACKAGE) {
@@ -156,6 +172,10 @@ class GlyphRuleEditorActivity : BaseActivity() {
 
     private fun showConversationPicker() {
         val current = rule ?: return
+        if (!GlyphConversationPickerDialog.hasContactsPermission(this)) {
+            contactsPermissionLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+            return
+        }
         GlyphConversationPickerDialog.show(
             supportFragmentManager,
             packageName,
@@ -220,16 +240,13 @@ class GlyphRuleEditorActivity : BaseActivity() {
             return
         }
 
-        val rules = GlyphRule.parseAll(
-            prefs.getStringSet(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS, emptySet())
-        ).filterNot { it.packageName == normalized.packageName } + normalized
-
-        prefs.edit()
-            .putStringSet(
-                GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS,
-                GlyphRule.encodeAll(rules)
-            )
-            .commit()
+        val rules = GlyphRuleStore.load(prefs)
+        val updated = if (rules.any { it.id == normalized.id }) {
+            rules.map { if (it.id == normalized.id) normalized else it }
+        } else {
+            rules + normalized
+        }
+        GlyphRuleStore.save(prefs, updated)
         PrefsUtil.ensurePrefsAccessible(this)
         finish()
     }
