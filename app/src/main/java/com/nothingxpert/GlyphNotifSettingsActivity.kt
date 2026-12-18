@@ -152,8 +152,12 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                     else -> R.drawable.container_mid
                 }
             )
-            (row.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin =
-                if (index == 0) firstTopMargin else 0
+            (row.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
+                // The container already applies the side inset used by the other screens.
+                params.marginStart = 0
+                params.marginEnd = 0
+                params.topMargin = if (index == 0) firstTopMargin else 0
+            }
 
             row.findViewById<TextView>(android.R.id.title).text = getString(option.titleRes)
             row.findViewById<TextView>(android.R.id.summary).text = getString(option.summaryRes)
