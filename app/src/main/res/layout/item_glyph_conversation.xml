@@ -29,8 +29,7 @@
             android:id="@+id/conv_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="16sp"
+            android:textAppearance="@style/TextAppearance.NothingXpert.RowTitle"
            
             android:maxLines="1"
             android:ellipsize="end" />
@@ -40,8 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="?attr/colorPrimary"
-            android:textSize="12sp"
+            android:textAppearance="@style/TextAppearance.NothingXpert.MetaAccent"
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>

@@ -198,17 +198,13 @@
 
                             <TextView
                                 android:text="@string/option_amoled_title"
-                                android:textColor="?attr/colorOnSurface"
-                                android:textSize="20sp"
-                               
+                                android:textAppearance="@style/TextAppearance.NothingXpert.CardTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content" />
 
                             <TextView
                                 android:text="@string/option_amoled_summary"
-                                android:textColor="?attr/colorOnSurfaceVariant"
-                                android:textSize="14sp"
-                                android:alpha="0.8"
+                                android:textAppearance="@style/TextAppearance.NothingXpert.Summary"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content" />
                         </LinearLayout>

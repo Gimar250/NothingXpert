@@ -92,6 +92,27 @@
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
+    <!-- Type scale: one token per role, reused by list rows and dialogs. -->
+    <style name="TextAppearance.NothingXpert.RowTitle" parent="TextAppearance.Material3.TitleMedium" />
+
+    <style name="TextAppearance.NothingXpert.CardTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="TextAppearance.NothingXpert.Summary" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="TextAppearance.NothingXpert.Meta" parent="TextAppearance.Material3.BodySmall" />
+
+    <style name="TextAppearance.NothingXpert.MetaAccent" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <style name="TextAppearance.NothingXpert.SectionHeading" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
     <!-- Toolbar styles -->
     <style name="Toolbar.TitleText" parent="TextAppearance.Material3.TitleLarge" />
 

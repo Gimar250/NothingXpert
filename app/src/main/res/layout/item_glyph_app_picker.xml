@@ -29,8 +29,7 @@
             android:id="@+id/app_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="15sp"
+            android:textAppearance="@style/TextAppearance.NothingXpert.RowTitle"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -38,9 +37,7 @@
             android:id="@+id/app_package"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="11sp"
-            android:alpha="0.7"
+            android:textAppearance="@style/TextAppearance.NothingXpert.Meta"
             android:maxLines="1"
             android:ellipsize="end" />
 

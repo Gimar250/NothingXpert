@@ -16,8 +16,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/app_lock_title"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="18sp"
+            android:textAppearance="@style/TextAppearance.NothingXpert.SectionHeading"
            
             android:letterSpacing="0.05"
             android:paddingBottom="4dp" />
@@ -27,8 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/app_lock_summary"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="14sp"
+            android:textAppearance="@style/TextAppearance.NothingXpert.Summary"
            
             android:letterSpacing="0.02"
             android:paddingBottom="12dp" />

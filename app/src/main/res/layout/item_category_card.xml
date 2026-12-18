@@ -53,8 +53,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
            
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="20sp"
+            android:textAppearance="@style/TextAppearance.NothingXpert.CardTitle"
             tools:text="Lock Screen" />
 
 		<TextView
