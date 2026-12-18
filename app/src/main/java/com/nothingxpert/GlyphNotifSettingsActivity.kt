@@ -163,7 +163,6 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                 .commit()
         }
 
-        findViewById<View>(R.id.card_any_app).setOnClickListener { openAnyAppRules() }
     }
 
     private fun setupMappingsList() {
@@ -190,44 +189,25 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     private fun setupFab() {
         val fab = findViewById<FloatingActionButton>(R.id.fab_add)
         fab.setOnClickListener {
-            val options = arrayOf(
-                getString(R.string.glyph_notif_new_app_rule),
-                getString(R.string.glyph_notif_new_contact_filter)
-            )
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setItems(options) { _, which ->
-                    if (which == 0) {
-                        GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
-                            GlyphRuleEditorActivity.launch(this, packageName)
-                        }
-                    } else {
-                        GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
-                    }
+            val view = layoutInflater.inflate(R.layout.dialog_glyph_add_rule, null)
+            val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.glyph_notif_add_rule_title)
+                .setView(view)
+                .create()
+            view.findViewById<View>(R.id.option_app_rule).setOnClickListener {
+                dialog.dismiss()
+                GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
+                    GlyphRuleEditorActivity.launch(this, packageName)
                 }
-                .show()
+            }
+            view.findViewById<View>(R.id.option_contact_filter).setOnClickListener {
+                dialog.dismiss()
+                GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
+            }
+            dialog.show()
         }
     }
 
-    private fun openAnyAppRules() {
-        val wildcards = getRules().filter { it.isWildcard }
-        if (wildcards.isEmpty()) {
-            GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
-            return
-        }
-        val labels = wildcards.map { rule ->
-            rule.conversations.joinToString(", ").ifEmpty { getString(R.string.glyph_notif_filter_all) }
-        }.plus(getString(R.string.glyph_notif_any_app_add_new)).toTypedArray()
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.glyph_notif_any_app)
-            .setItems(labels) { _, which ->
-                if (which < wildcards.size) {
-                    GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE, wildcards[which].id)
-                } else {
-                    GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
-                }
-            }
-            .show()
-    }
 
     private fun getRules(): List<GlyphRule> = GlyphRuleStore.load(prefs)
 
