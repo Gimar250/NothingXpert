@@ -1,5 +1,6 @@
 package com.nothingxpert.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -254,15 +255,12 @@ class GlyphZoneView @JvmOverloads constructor(
             return
         }
 
+        ensureColors()
         for (segment in renderSegments) {
             val zoneId = segmentToZone[segment.spec.id] ?: continue
             val selected = selectedZoneIds.contains(zoneId)
 
-            ledPaint.color = if (selected) {
-                resolveColor(R.color.glyph_light_effect_preview_select_color, Color.WHITE)
-            } else {
-                resolveColor(R.color.glyph_light_effect_preview_default_color, Color.parseColor("#CFD3DC"))
-            }
+            ledPaint.color = if (selected) selectColor else defaultColor
             ledPaint.alpha = if (selected) 255 else 170
 
             canvas.drawPath(segment.path, ledPaint)
@@ -483,6 +481,7 @@ class GlyphZoneView @JvmOverloads constructor(
         }
     }
 
+    @SuppressLint("ResourceType") // The id is a vector drawable, which is an XML resource.
     private fun loadVectorPathData(@DrawableRes resId: Int): VectorPathData {
         val parser = resources.getXml(resId)
         var viewportWidth = 1f
@@ -615,6 +614,18 @@ class GlyphZoneView @JvmOverloads constructor(
         } catch (_: Exception) {
             fallback
         }
+    }
+
+    private var selectColor = Color.WHITE
+    private var defaultColor = Color.WHITE
+    private var colorsResolved = false
+
+    /** Resolved once per view: getColor allocates a ColorStateList on every call. */
+    private fun ensureColors() {
+        if (colorsResolved) return
+        selectColor = resolveColor(R.color.glyph_light_effect_preview_select_color, Color.WHITE)
+        defaultColor = resolveColor(R.color.glyph_light_effect_preview_default_color, Color.parseColor("#CFD3DC"))
+        colorsResolved = true
     }
 
     private fun dp(value: Float): Float {

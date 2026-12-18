@@ -25,6 +25,7 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
 
     private val segmentExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingCropJob: Runnable? = null
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         preferenceManager.sharedPreferencesMode = Context.MODE_PRIVATE
@@ -65,9 +66,20 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
         } else if (key == "pref_depth_wallpaper_crop") {
             val enabled = sharedPreferences?.getBoolean("pref_depth_wallpaper_enabled", false) ?: false
             if (enabled) {
-                extractWallpaperSubject()
+                // The seek bar persists on every tick: only segment once the user settles.
+                pendingCropJob?.let { mainHandler.removeCallbacks(it) }
+                val job = Runnable { if (isAdded) extractWallpaperSubject() }
+                pendingCropJob = job
+                mainHandler.postDelayed(job, 400)
             }
         }
+    }
+
+    override fun onDestroy() {
+        pendingCropJob?.let { mainHandler.removeCallbacks(it) }
+        pendingCropJob = null
+        segmentExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun requestWallpaperPermissionAndExtract() {
@@ -91,6 +103,7 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
                         .enableForegroundBitmap()
                         .build()
                 )
+                try {
                 val moduleInstallClient = ModuleInstall.getClient(ctx)
                 val installRequest = ModuleInstallRequest.newBuilder()
                     .addApi(segmenterClient)
@@ -159,7 +172,9 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
                     }
                 }
 
-                segmenterClient.close()
+                } finally {
+                    segmenterClient.close()
+                }
             } catch (e: Throwable) {
                 Log.e("NothingXpert", "Subject extraction failed", e)
                 mainHandler.post {
@@ -278,15 +293,17 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
             Log.d("NothingXpert", "getBitmapAsUser($which) failed: ${e.message}")
         }
 
-        try {
-            val drawable = wallpaperManager.getDrawable(which) ?: wallpaperManager.peekDrawable(which)
-            val bitmap = drawableToBitmap(drawable)
-            if (bitmap != null) {
-                Log.d("NothingXpert", "Got wallpaper via getDrawable($which)")
-                return normalizeBitmapForProcessing(bitmap)
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            try {
+                val drawable = wallpaperManager.getDrawable(which) ?: wallpaperManager.peekDrawable(which)
+                val bitmap = drawableToBitmap(drawable)
+                if (bitmap != null) {
+                    Log.d("NothingXpert", "Got wallpaper via getDrawable($which)")
+                    return normalizeBitmapForProcessing(bitmap)
+                }
+            } catch (e: Throwable) {
+                Log.d("NothingXpert", "getDrawable($which) failed: ${e.message}")
             }
-        } catch (e: Throwable) {
-            Log.d("NothingXpert", "getDrawable($which) failed: ${e.message}")
         }
 
         try {

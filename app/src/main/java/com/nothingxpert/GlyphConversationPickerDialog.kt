@@ -75,11 +75,8 @@ class GlyphConversationPickerDialog : DialogFragment() {
             ?: arguments?.getStringArrayList(ARG_SELECTED)?.toSet() ?: emptySet()
 
         val isContactMode = packageName == GlyphRule.WILDCARD_PACKAGE
-        val items = when {
-            !isContactMode -> loadConversations(packageName)
-            hasContactsPermission(context) -> loadContacts()
-            else -> emptyList()
-        }
+        val contactsPermission = hasContactsPermission(context)
+        val items = if (isContactMode) emptyList() else loadConversations(packageName)
 
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_conversation_picker, null)
         val recycler = view.findViewById<RecyclerView>(R.id.recycler_conversations)
@@ -114,10 +111,24 @@ class GlyphConversationPickerDialog : DialogFragment() {
 
         empty.text = when {
             !isContactMode -> getString(R.string.glyph_notif_no_conversations)
-            !hasContactsPermission(context) -> getString(R.string.glyph_notif_contacts_permission_needed)
+            !contactsPermission -> getString(R.string.glyph_notif_contacts_permission_needed)
             else -> getString(R.string.glyph_notif_no_contacts)
         }
-        empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        empty.visibility = if (items.isEmpty() && !(isContactMode && contactsPermission)) View.VISIBLE else View.GONE
+
+        if (isContactMode && contactsPermission) {
+            // The contacts provider query can take seconds: keep it off the main thread.
+            val appContext = context.applicationContext
+            val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+            Thread {
+                val rows = loadContacts(appContext)
+                mainHandler.post {
+                    if (!isAdded) return@post
+                    adapter.setItems(rows)
+                    empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+                }
+            }.start()
+        }
 
         return MaterialAlertDialogBuilder(context)
             .setTitle(
@@ -150,10 +161,10 @@ class GlyphConversationPickerDialog : DialogFragment() {
         GlyphNotificationUtils.loadDetectedConversations(AppPrefs.get(requireContext()), packageName)
             .map { PickerRow(it.title, null) }
 
-    private fun loadContacts(): List<PickerRow> {
+    private fun loadContacts(context: android.content.Context): List<PickerRow> {
         val rows = LinkedHashMap<String, String?>()
         try {
-            val cursor = requireContext().contentResolver.query(
+            val cursor = context.contentResolver.query(
                 ContactsContract.Contacts.CONTENT_URI,
                 arrayOf(
                     ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
@@ -207,15 +218,22 @@ class GlyphConversationPickerDialog : DialogFragment() {
         private val onModeChanged: (String) -> Unit
     ) : RecyclerView.Adapter<PickerAdapter.ViewHolder>() {
 
-        private val allItems = initialItems
+        private var allItems = initialItems
         private var items = initialItems
+        private var filterQuery = ""
         private var allChecked = allMode
         private val checked = selected.toMutableSet()
 
         fun filter(query: String) {
-            val q = query.trim()
-            items = if (q.isEmpty()) allItems else allItems.filter { it.name.contains(q, ignoreCase = true) }
+            filterQuery = query.trim()
+            items = if (filterQuery.isEmpty()) allItems
+            else allItems.filter { it.name.contains(filterQuery, ignoreCase = true) }
             notifyDataSetChanged()
+        }
+
+        fun setItems(newItems: List<PickerRow>) {
+            allItems = newItems
+            filter(filterQuery)
         }
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {

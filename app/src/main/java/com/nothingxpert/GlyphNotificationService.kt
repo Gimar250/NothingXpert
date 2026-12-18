@@ -139,6 +139,7 @@ class GlyphNotificationService : NotificationListenerService() {
     // Cache of package → ordered rules for quick lookup
     @Volatile
     private var mappingsCache: Map<String, List<GlyphRule>>? = null
+    private val mappingsLock = Any()
 
     // Package label cache used for substitute app-name fallback matching.
     private val appLabelCache = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -185,7 +186,16 @@ class GlyphNotificationService : NotificationListenerService() {
             when (intent?.action) {
                 Intent.ACTION_TIME_TICK,
                 Intent.ACTION_TIME_CHANGED,
-                Intent.ACTION_TIMEZONE_CHANGED -> refreshGlyphs()
+                Intent.ACTION_TIMEZONE_CHANGED -> {
+                    // Only bedtime/DND state of something already lit changes with the
+                    // clock: skip the refresh (and its root calls) when nothing is on.
+                    val hasActive = synchronized(activeNotifications) {
+                        activeNotifications.isNotEmpty() || activeEssentialNotifications.isNotEmpty()
+                    }
+                    if (!hasActive && manualPreviewZones == null) return
+                    if (!prefs.getBoolean(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_ENABLED, false)) return
+                    refreshGlyphs()
+                }
             }
         }
     }
@@ -300,10 +310,14 @@ class GlyphNotificationService : NotificationListenerService() {
         super.onDestroy()
     }
 
+    @Volatile
+    private var debugModeEnabled = false
+
     private fun enableDebugModeSync() {
         try {
             val res = RootShell.exec(DEBUG_ENABLE_CMD)
             if (res?.exitCode == 0) {
+                debugModeEnabled = true
                 Log.d(TAG, "Glyph debug mode enabled via root")
             } else {
                 Log.w(TAG, "Failed to enable glyph debug mode")
@@ -349,6 +363,9 @@ class GlyphNotificationService : NotificationListenerService() {
     }
 
     private fun disableDebugModeAsync() {
+        // Skip the per-minute root round-trip when debug mode was never enabled.
+        if (!debugModeEnabled) return
+        debugModeEnabled = false
         Thread {
             try {
                 val res = RootShell.exec(DEBUG_DISABLE_CMD)
@@ -782,14 +799,13 @@ class GlyphNotificationService : NotificationListenerService() {
     //  Glyph control
     // ════════════════════════════════════════
 
-    private fun getRulesForPackage(packageName: String): List<GlyphRule> {
-        var cache = mappingsCache
-        if (cache == null) {
-            cache = buildMappingsCache()
-            mappingsCache = cache
+    private fun getRulesForPackage(packageName: String): List<GlyphRule> =
+        synchronized(mappingsLock) {
+            // Check-and-publish under one lock: a rebuild racing an invalidation must
+            // not resurrect the old rule set.
+            val cache = mappingsCache ?: buildMappingsCache().also { mappingsCache = it }
+            cache[packageName].orEmpty()
         }
-        return cache[packageName].orEmpty()
-    }
 
     private fun resolveRuleForNotification(sbn: StatusBarNotification): Pair<GlyphRule, Set<String>>? {
         val candidates = linkedSetOf<String>()
@@ -877,7 +893,9 @@ class GlyphNotificationService : NotificationListenerService() {
             )?.toString()?.trim()
 
         if (!substituteAppName.isNullOrEmpty()) {
-            val cache = mappingsCache ?: buildMappingsCache().also { mappingsCache = it }
+            val cache = synchronized(mappingsLock) {
+                mappingsCache ?: buildMappingsCache().also { mappingsCache = it }
+            }
             for ((pkg, rules) in cache) {
                 if (pkg == GlyphRule.WILDCARD_PACKAGE) continue
                 val rule = rules.firstOrNull() ?: continue
@@ -1065,7 +1083,9 @@ class GlyphNotificationService : NotificationListenerService() {
         GlyphRuleStore.load(prefs).groupBy { it.packageName }
 
     fun invalidateMappingsCache() {
-        mappingsCache = null
+        synchronized(mappingsLock) {
+            mappingsCache = null
+        }
         appLabelCache.clear()
     }
 

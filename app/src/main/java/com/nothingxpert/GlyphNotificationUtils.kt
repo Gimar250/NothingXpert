@@ -40,6 +40,13 @@ object GlyphNotificationUtils {
     const val PREF_GLYPH_NOTIF_CONVERSATIONS = "pref_glyph_notif_conversations"
     private const val MAX_DETECTED_CONVERSATIONS = 300
 
+    // In-memory copy of the detected-conversation cache: the listener hits this for
+    // every notification, so the JSON is only parsed once and rewritten debounced.
+    private val detectedLock = Any()
+    private var detectedCache: MutableMap<String, DetectedConversation>? = null
+    private var detectedPersistScheduled = false
+    private val detectedPersistHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
     /** Names a notification can be matched against (group/contact/sender). */
     fun extractConversationCandidates(sbn: StatusBarNotification): List<String> {
         val extras = sbn.notification?.extras ?: return emptyList()
@@ -94,18 +101,32 @@ object GlyphNotificationUtils {
     fun recordDetectedConversation(prefs: SharedPreferences, sbn: StatusBarNotification, packageName: String) {
         val (title, isGroup) = extractPrimaryConversation(sbn) ?: return
         val now = System.currentTimeMillis()
-        val stored = prefs.getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
-            .mapNotNull { DetectedConversation.fromJson(it) }
-            .associateBy { "${it.packageName}\u0001${it.title}" }
-            .toMutableMap()
-        stored["$packageName\u0001$title"] = DetectedConversation(packageName, title, isGroup, now)
-
-        val trimmed = stored.values
-            .sortedByDescending { it.lastSeen }
-            .take(MAX_DETECTED_CONVERSATIONS)
-            .map { it.toJson() }
-            .toSet()
-        prefs.edit().putStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, trimmed).apply()
+        synchronized(detectedLock) {
+            val cache = detectedCache ?: prefs
+                .getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
+                .mapNotNull { DetectedConversation.fromJson(it) }
+                .associateBy { "${it.packageName}\u0001${it.title}" }
+                .toMutableMap()
+                .also { detectedCache = it }
+            cache["$packageName\u0001$title"] = DetectedConversation(packageName, title, isGroup, now)
+            if (cache.size > MAX_DETECTED_CONVERSATIONS) {
+                val keep = cache.entries
+                    .sortedByDescending { it.value.lastSeen }
+                    .take(MAX_DETECTED_CONVERSATIONS)
+                    .associateBy({ it.key }, { it.value })
+                cache.clear()
+                cache.putAll(keep)
+            }
+            if (detectedPersistScheduled) return
+            detectedPersistScheduled = true
+        }
+        detectedPersistHandler.postDelayed({
+            val snapshot = synchronized(detectedLock) {
+                detectedPersistScheduled = false
+                detectedCache?.values?.map { it.toJson() }?.toSet() ?: emptySet()
+            }
+            prefs.edit().putStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, snapshot).apply()
+        }, 500L)
     }
 
     fun loadDetectedConversations(prefs: SharedPreferences, packageName: String? = null): List<DetectedConversation> =
