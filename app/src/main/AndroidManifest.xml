@@ -125,6 +125,12 @@
             android:label="@string/glyph_notif_title"
             android:configChanges="locale|layoutDirection" />
 
+        <activity
+            android:name=".GlyphRuleEditorActivity"
+            android:exported="false"
+            android:label="@string/glyph_notif_title"
+            android:configChanges="locale|layoutDirection" />
+
         <service
             android:name=".GlyphNotificationService"
             android:exported="true"

@@ -1,0 +1,109 @@
+package com.nothingxpert
+
+import android.app.Notification
+import android.content.SharedPreferences
+import android.service.notification.StatusBarNotification
+import org.json.JSONObject
+
+/** A conversation (group or contact) seen in a notification, cached for the picker UI. */
+data class DetectedConversation(
+    val packageName: String,
+    val title: String,
+    val isGroup: Boolean,
+    val lastSeen: Long
+) {
+    fun toJson(): String = JSONObject().apply {
+        put("pkg", packageName)
+        put("title", title)
+        put("group", isGroup)
+        put("seen", lastSeen)
+    }.toString()
+
+    companion object {
+        fun fromJson(raw: String): DetectedConversation? = try {
+            val o = JSONObject(raw)
+            val pkg = o.optString("pkg")
+            val title = o.optString("title")
+            if (pkg.isBlank() || title.isBlank()) null
+            else DetectedConversation(pkg, title, o.optBoolean("group"), o.optLong("seen"))
+        } catch (_: Exception) {
+            null
+        }
+    }
+}
+
+/**
+ * Extraction and matching of conversation identities from notifications, plus the
+ * cache of detected conversations shared between the listener service and the UI.
+ */
+object GlyphNotificationUtils {
+    const val PREF_GLYPH_NOTIF_CONVERSATIONS = "pref_glyph_notif_conversations"
+    private const val MAX_DETECTED_CONVERSATIONS = 300
+
+    /** Names a notification can be matched against (group/contact/sender). */
+    fun extractConversationCandidates(sbn: StatusBarNotification): List<String> {
+        val extras = sbn.notification?.extras ?: return emptyList()
+        val out = linkedSetOf<String>()
+
+        fun add(value: CharSequence?) {
+            value?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { out.add(it) }
+        }
+
+        add(extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))
+        add(extras.getCharSequence(Notification.EXTRA_TITLE))
+        add(extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
+
+        extras.getParcelableArrayList<android.app.Person>(Notification.EXTRA_PEOPLE_LIST)
+            ?.forEach { add(it.name) }
+
+        @Suppress("DEPRECATION")
+        (extras.getParcelable("android.messagingStyle") as? Notification.MessagingStyle)
+            ?.messages
+            ?.forEach { add(it.sender) }
+
+        return out.toList()
+    }
+
+    /** Primary conversation identity shown in the picker: (title, isGroup). */
+    fun extractPrimaryConversation(sbn: StatusBarNotification): Pair<String, Boolean>? {
+        val extras = sbn.notification?.extras ?: return null
+        val conversationTitle =
+            extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim()
+        @Suppress("DEPRECATION")
+        val messaging = extras.getParcelable("android.messagingStyle") as? Notification.MessagingStyle
+
+        if (!conversationTitle.isNullOrEmpty()) return conversationTitle to true
+        if (messaging != null && messaging.isGroupConversation) {
+            val title = messaging.conversationTitle?.toString()?.trim()
+                ?: extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+            if (!title.isNullOrEmpty()) return title to true
+        }
+        val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
+        if (!title.isNullOrEmpty()) return title to false
+        return null
+    }
+
+    /** Stores the conversation of [sbn] in the picker cache, keeping the most recent. */
+    fun recordDetectedConversation(prefs: SharedPreferences, sbn: StatusBarNotification, packageName: String) {
+        val (title, isGroup) = extractPrimaryConversation(sbn) ?: return
+        val now = System.currentTimeMillis()
+        val stored = prefs.getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
+            .mapNotNull { DetectedConversation.fromJson(it) }
+            .associateBy { "${it.packageName}\u0001${it.title}" }
+            .toMutableMap()
+        stored["$packageName\u0001$title"] = DetectedConversation(packageName, title, isGroup, now)
+
+        val trimmed = stored.values
+            .sortedByDescending { it.lastSeen }
+            .take(MAX_DETECTED_CONVERSATIONS)
+            .map { it.toJson() }
+            .toSet()
+        prefs.edit().putStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, trimmed).apply()
+    }
+
+    fun loadDetectedConversations(prefs: SharedPreferences, packageName: String? = null): List<DetectedConversation> =
+        prefs.getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
+            .mapNotNull { DetectedConversation.fromJson(it) }
+            .filter { packageName == null || it.packageName == packageName }
+            .sortedByDescending { it.lastSeen }
+}

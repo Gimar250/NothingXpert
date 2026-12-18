@@ -169,6 +169,30 @@
     <string name="glyph_notif_no_zones_selected">Please select at least one zone</string>
     <string name="glyph_notif_app_already_mapped">This app is already configured</string>
     <string name="glyph_notif_search_hint">Search apps…</string>
+    <string name="glyph_notif_screen_on_title">Keep lighting with screen on</string>
+    <string name="glyph_notif_screen_on_summary">Glyphs stay on even while the phone is in use</string>
+    <string name="glyph_notif_respect_dnd_title">Skip DND and silent notifications</string>
+    <string name="glyph_notif_respect_dnd_summary">Do not light glyphs when Do Not Disturb is on or the notification is silent</string>
+    <string name="glyph_notif_any_app">Any app (contact filter)</string>
+    <string name="glyph_notif_any_app_summary">Light glyphs when selected contacts or groups message from any app</string>
+    <string name="glyph_notif_zones_title">Glyph zones</string>
+    <string name="glyph_notif_animation_title">Animation</string>
+    <string name="glyph_notif_conversations_title">Conversations</string>
+    <string name="glyph_notif_all_notifications">All notifications of this app</string>
+    <string name="glyph_notif_group_tag">Group</string>
+    <string name="glyph_notif_contact_tag">Contact</string>
+    <string name="glyph_notif_filter_all">All notifications</string>
+    <string name="glyph_notif_filter_selected_count">%1$d conversations</string>
+    <string name="glyph_notif_filter_none_selected">No conversations selected</string>
+    <string name="glyph_notif_no_conversations_detected">No conversations detected yet.\nReceive a message from this app first.</string>
+    <string name="glyph_notif_save">Save</string>
+    <string name="glyph_notif_wildcard_needs_conversations">Select at least one conversation</string>
+    <string name="glyph_anim_static">Static</string>
+    <string name="glyph_anim_pulse">Pulse</string>
+    <string name="glyph_anim_flicker">Flicker</string>
+    <string name="glyph_anim_breathing">Breathing</string>
+    <string name="glyph_anim_wave">Wave</string>
+    <string name="glyph_anim_ping_pong">Ping-pong</string>
 
     <!-- Glyph Zone Names - Phone 1 -->
     <string name="glyph_zone_p1_camera">Camera</string>

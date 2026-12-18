@@ -1,10 +1,7 @@
 package com.nothingxpert
 
 import android.content.ComponentName
-import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
@@ -29,22 +26,17 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     companion object {
         const val PREF_GLYPH_NOTIF_ENABLED = "pref_glyph_notif_enabled"
         const val PREF_GLYPH_NOTIF_MAPPINGS = "pref_glyph_notif_mappings"
+        const val PREF_GLYPH_NOTIF_SCREEN_ON = "pref_glyph_notif_screen_on"
+        const val PREF_GLYPH_NOTIF_RESPECT_DND = "pref_glyph_notif_respect_dnd"
     }
 
     private lateinit var prefs: SharedPreferences
     private lateinit var recyclerView: RecyclerView
     private lateinit var emptyState: TextView
     private lateinit var adapter: MappingAdapter
-    private val mappings = mutableListOf<GlyphMapping>()
+    private val mappings = mutableListOf<GlyphRule>()
 
-    data class GlyphMapping(
-        val packageName: String,
-        val appLabel: String,
-        val zones: Set<String>,
-        val icon: android.graphics.drawable.Drawable?
-    )
-
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) {
             finish()
@@ -89,6 +81,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
         setupNotifAccessBanner()
         setupMasterToggle()
+        setupGlobalSwitches()
         setupMappingsList()
         setupFab()
     }
@@ -106,9 +99,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     }
 
     private fun setupNotifAccessBanner() {
-        val banner = findViewById<View>(R.id.notif_access_banner)
         val openSettingsBtn = findViewById<com.google.android.material.button.MaterialButton>(R.id.btn_open_notif_settings)
-
         openSettingsBtn.setOnClickListener {
             startActivity(android.content.Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
@@ -139,6 +130,32 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         }
     }
 
+    private fun setupGlobalSwitches() {
+        val switchScreenOn = findViewById<MaterialSwitch>(R.id.switch_screen_on)
+        val switchRespectDnd = findViewById<MaterialSwitch>(R.id.switch_respect_dnd)
+
+        switchScreenOn.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, false)
+        switchRespectDnd.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, false)
+
+        findViewById<View>(R.id.card_screen_on).setOnClickListener {
+            switchScreenOn.isChecked = !switchScreenOn.isChecked
+        }
+        findViewById<View>(R.id.card_respect_dnd).setOnClickListener {
+            switchRespectDnd.isChecked = !switchRespectDnd.isChecked
+        }
+
+        switchScreenOn.setOnClickListener {
+            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, switchScreenOn.isChecked).commit()
+        }
+        switchRespectDnd.setOnClickListener {
+            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, switchRespectDnd.isChecked).commit()
+        }
+
+        findViewById<View>(R.id.card_any_app).setOnClickListener {
+            GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
+        }
+    }
+
     private fun setupMappingsList() {
         recyclerView = findViewById(R.id.recycler_mappings)
         emptyState = findViewById(R.id.empty_state)
@@ -147,14 +164,12 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             items = mappings,
             isPhone1 = GlyphsActivity.isPhone1ForGlyphUi(this),
             onDelete = { mapping ->
-                // Delete mapping
-                removeMappingForPackage(mapping.packageName)
+                removeRule(mapping.packageName)
                 refreshMappings()
                 Toast.makeText(this, R.string.glyph_notif_mapping_deleted, Toast.LENGTH_SHORT).show()
             },
             onEdit = { mapping ->
-                // Tap existing mapping to edit selected zones
-                showZonePicker(mapping.packageName, mapping.zones)
+                GlyphRuleEditorActivity.launch(this, mapping.packageName)
             }
         )
 
@@ -165,85 +180,28 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     private fun setupFab() {
         val fab = findViewById<FloatingActionButton>(R.id.fab_add)
         fab.setOnClickListener {
-            showAppPicker()
-        }
-    }
-
-    private fun showAppPicker() {
-        val existingMappings = getMappingsFromPrefs().toMap()
-
-        GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
-            // App selected, now show zone picker. If app already exists, pre-select current zones.
-            val preSelectedZones = existingMappings[packageName] ?: emptySet()
-            showZonePicker(packageName, preSelectedZones)
-        }
-    }
-
-    private fun showZonePicker(packageName: String, preSelectedZones: Set<String> = emptySet()) {
-        val deviceType = if (GlyphsActivity.isPhone1ForGlyphUi(this)) {
-            com.nothingxpert.ui.GlyphZoneView.DeviceType.PHONE_1
-        } else {
-            com.nothingxpert.ui.GlyphZoneView.DeviceType.PHONE_2
-        }
-
-        GlyphZonePickerDialog.show(supportFragmentManager, deviceType, preSelectedZones) { selectedZones ->
-            if (selectedZones.isEmpty()) {
-                Toast.makeText(this, R.string.glyph_notif_no_zones_selected, Toast.LENGTH_SHORT).show()
-                return@show
+            val existing = getRules().map { it.packageName }.toSet()
+            GlyphAppPickerDialog.show(supportFragmentManager, existing) { packageName, _ ->
+                GlyphRuleEditorActivity.launch(this, packageName)
             }
-            // Save mapping
-            addMapping(packageName, selectedZones)
-            refreshMappings()
         }
     }
 
-    private fun addMapping(packageName: String, zones: Set<String>) {
-        val currentMappings = prefs.getStringSet(PREF_GLYPH_NOTIF_MAPPINGS, emptySet())?.toMutableSet() ?: mutableSetOf()
-        // Remove existing mapping for this package if any
-        currentMappings.removeAll { it.startsWith("$packageName:") }
-        // Add new mapping
-        currentMappings.add("$packageName:${zones.joinToString(",")}")
-        prefs.edit().putStringSet(PREF_GLYPH_NOTIF_MAPPINGS, currentMappings).commit()
+    private fun getRules(): List<GlyphRule> =
+        GlyphRule.parseAll(prefs.getStringSet(PREF_GLYPH_NOTIF_MAPPINGS, emptySet()))
+
+    private fun saveRules(rules: List<GlyphRule>) {
+        prefs.edit().putStringSet(PREF_GLYPH_NOTIF_MAPPINGS, GlyphRule.encodeAll(rules)).commit()
         PrefsUtil.ensurePrefsAccessible(this)
     }
 
-    private fun removeMappingForPackage(packageName: String) {
-        val currentMappings = prefs.getStringSet(PREF_GLYPH_NOTIF_MAPPINGS, emptySet())?.toMutableSet() ?: mutableSetOf()
-        currentMappings.removeAll { it.startsWith("$packageName:") }
-        prefs.edit().putStringSet(PREF_GLYPH_NOTIF_MAPPINGS, currentMappings).commit()
-        PrefsUtil.ensurePrefsAccessible(this)
-    }
-
-    private fun getMappingsFromPrefs(): List<Pair<String, Set<String>>> {
-        val rawMappings = prefs.getStringSet(PREF_GLYPH_NOTIF_MAPPINGS, emptySet()) ?: emptySet()
-        return rawMappings.mapNotNull { entry ->
-            val parts = entry.split(":", limit = 2)
-            if (parts.size == 2) {
-                val pkg = parts[0]
-                val zones = parts[1].split(",").filter { it.isNotBlank() }.toSet()
-                pkg to zones
-            } else null
-        }
+    private fun removeRule(packageName: String) {
+        saveRules(getRules().filterNot { it.packageName == packageName })
     }
 
     private fun refreshMappings() {
         mappings.clear()
-        val pm = packageManager
-        val rawMappings = getMappingsFromPrefs()
-
-        for ((pkg, zones) in rawMappings) {
-            val appLabel = try {
-                val appInfo = pm.getApplicationInfo(pkg, 0)
-                pm.getApplicationLabel(appInfo).toString()
-            } catch (e: Exception) { pkg }
-
-            val appIcon = try {
-                pm.getApplicationIcon(pkg)
-            } catch (e: Exception) { null }
-
-            mappings.add(GlyphMapping(pkg, appLabel, zones, appIcon))
-        }
-
+        mappings.addAll(getRules().sortedBy { if (it.isWildcard) 0 else 1 })
         adapter.notifyDataSetChanged()
         emptyState.visibility = if (mappings.isEmpty()) View.VISIBLE else View.GONE
     }
@@ -257,16 +215,17 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     // --- Adapter ---
 
     class MappingAdapter(
-        private val items: List<GlyphMapping>,
+        private val items: List<GlyphRule>,
         private val isPhone1: Boolean,
-        private val onDelete: (GlyphMapping) -> Unit,
-        private val onEdit: (GlyphMapping) -> Unit
+        private val onDelete: (GlyphRule) -> Unit,
+        private val onEdit: (GlyphRule) -> Unit
     ) : RecyclerView.Adapter<MappingAdapter.ViewHolder>() {
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val appIcon: ImageView = view.findViewById(R.id.app_icon)
             val appName: TextView = view.findViewById(R.id.app_name)
             val zoneLabels: TextView = view.findViewById(R.id.zone_labels)
+            val ruleSummary: TextView = view.findViewById(R.id.rule_summary)
             val btnDelete: ImageView = view.findViewById(R.id.btn_delete)
         }
 
@@ -279,24 +238,41 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = items[position]
-            holder.appName.text = item.appLabel
+            val context = holder.itemView.context
+
+            val label = if (item.isWildcard) {
+                context.getString(R.string.glyph_notif_any_app)
+            } else try {
+                context.packageManager.getApplicationLabel(
+                    context.packageManager.getApplicationInfo(item.packageName, 0)
+                ).toString()
+            } catch (e: Exception) { item.packageName }
+            holder.appName.text = label
+
             holder.zoneLabels.text = item.zones
                 .sortedBy { zoneSortKey(it) }
                 .joinToString(" · ") { zoneDisplayName(it) }
 
-            if (item.icon != null) {
-                holder.appIcon.setImageDrawable(item.icon)
+            val animationLabel = context.getString(animationLabelRes(item.animation))
+            val filterLabel = if (item.filterMode == GlyphRule.FilterMode.SELECTED) {
+                context.getString(R.string.glyph_notif_filter_selected_count, item.conversations.size)
             } else {
+                context.getString(R.string.glyph_notif_filter_all)
+            }
+            holder.ruleSummary.text = "$animationLabel · $filterLabel"
+
+            if (item.isWildcard) {
                 holder.appIcon.setImageResource(R.drawable.ic_settings_apps)
+            } else {
+                try {
+                    holder.appIcon.setImageDrawable(context.packageManager.getApplicationIcon(item.packageName))
+                } catch (e: Exception) {
+                    holder.appIcon.setImageResource(R.drawable.ic_settings_apps)
+                }
             }
 
-            holder.itemView.setOnClickListener {
-                onEdit(item)
-            }
-
-            holder.btnDelete.setOnClickListener {
-                onDelete(item)
-            }
+            holder.itemView.setOnClickListener { onEdit(item) }
+            holder.btnDelete.setOnClickListener { onDelete(item) }
         }
 
         private fun zoneSortKey(zone: String): Int {
@@ -317,14 +293,12 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                 "CAMERA" -> 2
                 "STRIP_LEFT" -> 3
                 "STRIP_RIGHT" -> 4
-                "STRIP" -> 5
-                "CURVE_LEFT" -> 6
-                "CURVE_BOTTOM_LEFT" -> 7
-                "CURVE_BOTTOM_RIGHT" -> 8
-                "CURVE_RIGHT" -> 9
-                "CURVE" -> 10
-                "USB" -> 11
-                "BOTTOM" -> 12
+                "CURVE_LEFT" -> 5
+                "CURVE_BOTTOM_LEFT" -> 6
+                "CURVE_BOTTOM_RIGHT" -> 7
+                "CURVE_RIGHT" -> 8
+                "USB" -> 9
+                "BOTTOM" -> 10
                 else -> 100
             }
         }
@@ -361,4 +335,14 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
         override fun getItemCount() = items.size
     }
+}
+
+/** Maps an animation id to its display string resource. */
+fun animationLabelRes(animation: String): Int = when (animation) {
+    GlyphAnimation.PULSE -> R.string.glyph_anim_pulse
+    GlyphAnimation.FLICKER -> R.string.glyph_anim_flicker
+    GlyphAnimation.BREATHING -> R.string.glyph_anim_breathing
+    GlyphAnimation.WAVE -> R.string.glyph_anim_wave
+    GlyphAnimation.PING_PONG -> R.string.glyph_anim_ping_pong
+    else -> R.string.glyph_anim_static
 }

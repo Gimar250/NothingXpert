@@ -1,0 +1,223 @@
+package com.nothingxpert
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.addCallback
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
+import com.google.android.material.appbar.AppBarLayout
+import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+
+/**
+ * Editor for one glyph notification rule: zones, animation and conversation filters.
+ * Rules are saved into [GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS].
+ */
+class GlyphRuleEditorActivity : BaseActivity() {
+
+    companion object {
+        private const val EXTRA_PACKAGE = "extra_package"
+
+        fun launch(context: Context, packageName: String) {
+            context.startActivity(
+                Intent(context, GlyphRuleEditorActivity::class.java)
+                    .putExtra(EXTRA_PACKAGE, packageName)
+            )
+        }
+    }
+
+    private lateinit var prefs: SharedPreferences
+    private lateinit var packageName: String
+    private var rule: GlyphRule? = null
+
+    private lateinit var zonesValue: TextView
+    private lateinit var animationValue: TextView
+    private lateinit var conversationsValue: TextView
+    private lateinit var saveButton: MaterialButton
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this) {
+            finish()
+            applyForwardAnimation()
+        }
+
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        setContentView(R.layout.activity_glyph_rule_editor)
+
+        val appBar = findViewById<AppBarLayout>(R.id.appbar)
+        ViewCompat.setOnApplyWindowInsetsListener(appBar) { view, insets ->
+            val statusBarInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars())
+            view.updatePadding(top = statusBarInsets.top)
+            insets
+        }
+        val contentScroll = findViewById<View>(R.id.content_scroll)
+        ViewCompat.setOnApplyWindowInsetsListener(contentScroll) { view, insets ->
+            val navInsets = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.systemGestures()
+            )
+            view.updatePadding(bottom = navInsets.bottom)
+            insets
+        }
+
+        packageName = intent.getStringExtra(EXTRA_PACKAGE) ?: run {
+            finish()
+            return
+        }
+
+        try {
+            prefs = AppPrefs.get(this)
+        } catch (e: Exception) {
+            prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        }
+
+        rule = GlyphRule.parseAll(prefs.getStringSet(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS, emptySet()))
+            .firstOrNull { it.packageName == packageName }
+            ?: GlyphRule(packageName, emptySet())
+
+        val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
+        toolbar.title = if (packageName == GlyphRule.WILDCARD_PACKAGE) {
+            getString(R.string.glyph_notif_any_app)
+        } else try {
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+        } catch (e: Exception) { packageName }
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+
+        zonesValue = findViewById(R.id.zones_value)
+        animationValue = findViewById(R.id.animation_value)
+        conversationsValue = findViewById(R.id.conversations_value)
+        saveButton = findViewById(R.id.btn_save)
+
+        findViewById<View>(R.id.card_zones).setOnClickListener { showZonePicker() }
+        findViewById<View>(R.id.card_animation).setOnClickListener { showAnimationPicker() }
+        findViewById<View>(R.id.card_conversations).setOnClickListener { showConversationPicker() }
+        saveButton.setOnClickListener { save() }
+
+        render()
+    }
+
+    private fun showZonePicker() {
+        val current = rule ?: return
+        val deviceType = if (GlyphsActivity.isPhone1ForGlyphUi(this)) {
+            com.nothingxpert.ui.GlyphZoneView.DeviceType.PHONE_1
+        } else {
+            com.nothingxpert.ui.GlyphZoneView.DeviceType.PHONE_2
+        }
+        GlyphZonePickerDialog.show(supportFragmentManager, deviceType, current.zones) { zones ->
+            rule = rule?.copy(zones = zones)
+            render()
+            previewAnimation()
+        }
+    }
+
+    private fun showAnimationPicker() {
+        val current = rule ?: return
+        val labels = GlyphAnimation.ALL.map { getString(animationLabelRes(it)) }.toTypedArray()
+        val checked = GlyphAnimation.ALL.indexOf(current.animation).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.glyph_notif_animation_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                rule = rule?.copy(animation = GlyphAnimation.ALL[which])
+                render()
+                previewAnimation()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showConversationPicker() {
+        val current = rule ?: return
+        GlyphConversationPickerDialog.show(
+            supportFragmentManager,
+            packageName,
+            current.filterMode,
+            current.conversations
+        ) { mode, titles ->
+            rule = rule?.copy(filterMode = mode, conversations = titles)
+            render()
+        }
+    }
+
+    private fun previewAnimation() {
+        val current = rule ?: return
+        if (current.zones.isEmpty()) return
+        GlyphNotificationService.setPickerPreviewAnimation(current.animation, current.zones)
+    }
+
+    private fun render() {
+        val current = rule ?: return
+        saveButton.isEnabled = current.zones.isNotEmpty()
+
+        zonesValue.text = if (current.zones.isEmpty()) {
+            getString(R.string.glyph_notif_no_zones_selected)
+        } else {
+            current.zones.sorted().joinToString(" · ")
+        }
+
+        animationValue.text = getString(animationLabelRes(current.animation))
+
+        conversationsValue.text = if (current.filterMode == GlyphRule.FilterMode.SELECTED) {
+            if (current.conversations.isEmpty()) {
+                getString(R.string.glyph_notif_filter_none_selected)
+            } else {
+                current.conversations.joinToString(", ")
+            }
+        } else {
+            getString(R.string.glyph_notif_filter_all)
+        }
+    }
+
+    private fun save() {
+        val current = rule ?: return
+        if (current.zones.isEmpty()) {
+            Toast.makeText(this, R.string.glyph_notif_no_zones_selected, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val normalized = if (current.isWildcard) {
+            // Cross-app rules only make sense with explicit conversation filters.
+            current.copy(
+                filterMode = GlyphRule.FilterMode.SELECTED,
+                animation = current.animation
+            )
+        } else current
+
+        if (normalized.isWildcard && normalized.conversations.isEmpty()) {
+            Toast.makeText(this, R.string.glyph_notif_wildcard_needs_conversations, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val rules = GlyphRule.parseAll(
+            prefs.getStringSet(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS, emptySet())
+        ).filterNot { it.packageName == normalized.packageName } + normalized
+
+        prefs.edit()
+            .putStringSet(
+                GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS,
+                GlyphRule.encodeAll(rules)
+            )
+            .commit()
+        PrefsUtil.ensurePrefsAccessible(this)
+        finish()
+    }
+
+    override fun onDestroy() {
+        GlyphNotificationService.clearPickerPreview()
+        super.onDestroy()
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        applyForwardAnimation()
+        return true
+    }
+}
