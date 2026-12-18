@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -90,8 +91,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         }
 
         setupNotifAccessBanner()
-        setupMasterToggle()
-        setupGlobalSwitches()
+        setupOptions()
         setupMappingsList()
         setupFab()
     }
@@ -120,63 +120,63 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         banner.visibility = if (isNotificationListenerEnabled()) View.GONE else View.VISIBLE
     }
 
-    private fun setupMasterToggle() {
-        val cardToggle = findViewById<View>(R.id.card_master_toggle)
-        val switchMaster = findViewById<MaterialSwitch>(R.id.switch_master)
+    private data class Option(
+        val titleRes: Int,
+        val summaryRes: Int,
+        val key: String,
+        val defaultValue: Boolean
+    )
 
-        switchMaster.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_ENABLED, false)
+    /**
+     * Builds the options with the app's preference row look (title/summary + MaterialSwitch
+     * in one rounded container) instead of standalone cards.
+     */
+    private fun setupOptions() {
+        val container = findViewById<LinearLayout>(R.id.options_container)
+        val options = listOf(
+            Option(R.string.glyph_notif_enable, R.string.glyph_notif_enable_summary, PREF_GLYPH_NOTIF_ENABLED, false),
+            Option(R.string.glyph_notif_screen_on_title, R.string.glyph_notif_screen_on_summary, PREF_GLYPH_NOTIF_SCREEN_ON, false),
+            Option(R.string.glyph_notif_respect_dnd_title, R.string.glyph_notif_respect_dnd_summary, PREF_GLYPH_NOTIF_RESPECT_DND, false),
+            Option(R.string.glyph_notif_relight_title, R.string.glyph_notif_relight_summary, PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
+        )
+        val firstTopMargin = (12 * resources.displayMetrics.density).toInt()
 
-        val toggleAction = {
-            val newState = !switchMaster.isChecked
-            switchMaster.isChecked = newState
-            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_ENABLED, newState).commit()
-            PrefsUtil.ensurePrefsAccessible(this)
+        options.forEachIndexed { index, option ->
+            val row = layoutInflater.inflate(R.layout.custom_preference_switch, container, false)
+            row.clipToOutline = true
+            row.setBackgroundResource(
+                when {
+                    options.size == 1 -> R.drawable.container_single
+                    index == 0 -> R.drawable.container_top
+                    index == options.size - 1 -> R.drawable.container_bottom
+                    else -> R.drawable.container_mid
+                }
+            )
+            (row.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin =
+                if (index == 0) firstTopMargin else 0
+
+            row.findViewById<TextView>(android.R.id.title).text = getString(option.titleRes)
+            row.findViewById<TextView>(android.R.id.summary).text = getString(option.summaryRes)
+
+            val widgetFrame = row.findViewById<ViewGroup>(android.R.id.widget_frame)
+            val switch = layoutInflater.inflate(
+                R.layout.custom_preference_material_switch,
+                widgetFrame,
+                false
+            ) as MaterialSwitch
+            switch.isChecked = prefs.getBoolean(option.key, option.defaultValue)
+            // The row handles the tap, like a real preference.
+            switch.isClickable = false
+            switch.isFocusable = false
+            widgetFrame.addView(switch)
+
+            row.setOnClickListener {
+                switch.isChecked = !switch.isChecked
+                prefs.edit().putBoolean(option.key, switch.isChecked).commit()
+                PrefsUtil.ensurePrefsAccessible(this)
+            }
+            container.addView(row)
         }
-
-        cardToggle.setOnClickListener { toggleAction() }
-        switchMaster.setOnClickListener {
-            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_ENABLED, switchMaster.isChecked).commit()
-            PrefsUtil.ensurePrefsAccessible(this)
-        }
-    }
-
-    private fun setupGlobalSwitches() {
-        val switchScreenOn = findViewById<MaterialSwitch>(R.id.switch_screen_on)
-        val switchRespectDnd = findViewById<MaterialSwitch>(R.id.switch_respect_dnd)
-        val switchRelight = findViewById<MaterialSwitch>(R.id.switch_relight)
-
-        switchScreenOn.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, false)
-        switchRespectDnd.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, false)
-        switchRelight.isChecked = prefs.getBoolean(PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, true)
-
-        findViewById<View>(R.id.card_screen_on).setOnClickListener {
-            switchScreenOn.isChecked = !switchScreenOn.isChecked
-            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, switchScreenOn.isChecked).commit()
-        }
-        findViewById<View>(R.id.card_respect_dnd).setOnClickListener {
-            switchRespectDnd.isChecked = !switchRespectDnd.isChecked
-            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, switchRespectDnd.isChecked).commit()
-        }
-
-        switchScreenOn.setOnClickListener {
-            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_SCREEN_ON, switchScreenOn.isChecked).commit()
-        }
-        switchRespectDnd.setOnClickListener {
-            prefs.edit().putBoolean(PREF_GLYPH_NOTIF_RESPECT_DND, switchRespectDnd.isChecked).commit()
-        }
-
-        findViewById<View>(R.id.card_relight).setOnClickListener {
-            switchRelight.isChecked = !switchRelight.isChecked
-            prefs.edit()
-                .putBoolean(PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, switchRelight.isChecked)
-                .commit()
-        }
-        switchRelight.setOnClickListener {
-            prefs.edit()
-                .putBoolean(PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF, switchRelight.isChecked)
-                .commit()
-        }
-
     }
 
     private fun setupMappingsList() {
