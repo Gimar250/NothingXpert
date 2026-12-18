@@ -225,6 +225,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         mappings.addAll(getRules())
         adapter.notifyDataSetChanged()
         emptyState.visibility = if (mappings.isEmpty()) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.rules_title).visibility = if (mappings.isEmpty()) View.GONE else View.VISIBLE
     }
 
     override fun onSupportNavigateUp(): Boolean {

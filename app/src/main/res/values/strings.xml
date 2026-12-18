@@ -177,6 +177,7 @@
     <string name="glyph_notif_relight_summary">Light pending notifications again when the screen turns off</string>
     <string name="glyph_notif_any_app">Any app (contact filter)</string>
     <string name="glyph_notif_add_rule_title">Add rule</string>
+    <string name="glyph_notif_rules_title">Rules</string>
     <string name="glyph_notif_new_app_rule">App rule</string>
     <string name="glyph_notif_new_app_rule_summary">Pick an installed app and choose its zones, animation and conversations</string>
     <string name="glyph_notif_new_contact_filter">Contact filter (any app)</string>
