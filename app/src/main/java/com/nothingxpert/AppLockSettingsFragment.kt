@@ -59,8 +59,12 @@ class AppLockSettingsFragment : Fragment() {
         progressBar.visibility = View.VISIBLE
         recyclerView.visibility = View.GONE
         
+        // Capture what the worker needs: the fragment may be detached when it finishes.
+        val appContext = requireContext().applicationContext
+        val selfPackage = appContext.packageName
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         Thread {
-            val pm = requireContext().packageManager
+            val pm = appContext.packageManager
             val intent = android.content.Intent(android.content.Intent.ACTION_MAIN, null)
             intent.addCategory(android.content.Intent.CATEGORY_LAUNCHER)
             
@@ -68,7 +72,7 @@ class AppLockSettingsFragment : Fragment() {
             
             val appList = apps.mapNotNull { resolveInfo ->
                 val packageName = resolveInfo.activityInfo.packageName
-                if (packageName == requireContext().packageName) return@mapNotNull null // hide self
+                if (packageName == selfPackage) return@mapNotNull null // hide self
                 
                 AppInfo(
                     label = resolveInfo.loadLabel(pm).toString(),
@@ -77,7 +81,7 @@ class AppLockSettingsFragment : Fragment() {
                 )
             }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
 
-            requireActivity().runOnUiThread {
+            mainHandler.post {
                 if (isAdded) {
                     val lockedSet = prefs.getStringSet(PREF_LOCKED_PACKAGES, emptySet()) ?: emptySet()
                     fullList = appList
@@ -116,6 +120,7 @@ class AppLockSettingsFragment : Fragment() {
     }
 
     private fun applyFilters() {
+        if (!::adapter.isInitialized) return
         val lockedSet = prefs.getStringSet(PREF_LOCKED_PACKAGES, emptySet()) ?: emptySet()
         var list = fullList
         if (showLockedOnly) {

@@ -264,6 +264,9 @@ class GlyphNotificationService : NotificationListenerService() {
 
     override fun onDestroy() {
         Log.d(TAG, "Service destroyed")
+        // Stop the animation loop before the executor goes away, or its next tick
+        // submits to a shut-down executor and throws on the main thread.
+        stopGlyphAnimation()
         try {
             prefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
         } catch (_: Exception) {}
@@ -1158,9 +1161,13 @@ class GlyphNotificationService : NotificationListenerService() {
                 if (generation != animationGeneration) return
                 val frame = frames[index % frames.size]
                 index++
-                glyphExecutor.execute {
-                    if (generation != animationGeneration) return@execute
-                    applyZones(frame.zones, intensity)
+                try {
+                    glyphExecutor.execute {
+                        if (generation != animationGeneration) return@execute
+                        applyZones(frame.zones, intensity)
+                    }
+                } catch (_: java.util.concurrent.RejectedExecutionException) {
+                    return
                 }
                 handler.postDelayed(this, frame.durationMs)
             }

@@ -60,8 +60,12 @@ class UndismissableNotifsSettingsFragment : Fragment() {
         progressBar.visibility = View.VISIBLE
         recyclerView.visibility = View.GONE
 
+        // Capture what the worker needs: the fragment may be detached when it finishes.
+        val appContext = requireContext().applicationContext
+        val selfPackage = appContext.packageName
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
         Thread {
-            val pm = requireContext().packageManager
+            val pm = appContext.packageManager
             val intent = android.content.Intent(android.content.Intent.ACTION_MAIN, null)
             intent.addCategory(android.content.Intent.CATEGORY_LAUNCHER)
 
@@ -69,7 +73,7 @@ class UndismissableNotifsSettingsFragment : Fragment() {
 
             val appList = apps.mapNotNull { resolveInfo ->
                 val packageName = resolveInfo.activityInfo.packageName
-                if (packageName == requireContext().packageName) return@mapNotNull null // hide self
+                if (packageName == selfPackage) return@mapNotNull null // hide self
 
                 AppInfo(
                     label = resolveInfo.loadLabel(pm).toString(),
@@ -78,7 +82,7 @@ class UndismissableNotifsSettingsFragment : Fragment() {
                 )
             }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
 
-            requireActivity().runOnUiThread {
+            mainHandler.post {
                 if (isAdded) {
                     val selectedSet = prefs.getStringSet(UNDISMISSABLE_PACKAGES, emptySet()) ?: emptySet()
                     fullList = appList
@@ -117,6 +121,7 @@ class UndismissableNotifsSettingsFragment : Fragment() {
     }
 
     private fun applyFilters() {
+        if (!::adapter.isInitialized) return
         val selectedSet = prefs.getStringSet(UNDISMISSABLE_PACKAGES, emptySet()) ?: emptySet()
         var list = fullList
         if (showSelectedOnly) {
