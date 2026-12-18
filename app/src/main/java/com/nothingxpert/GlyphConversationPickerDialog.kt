@@ -20,8 +20,9 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
- * Picker for the contacts that trigger a glyph rule.
- * The first row selects "all notifications of this app".
+ * Picker for the conversations that trigger a glyph rule.
+ * Cross-app contact filters list device contacts; app rules list the conversations
+ * detected for that app. The first row selects "all notifications of this app".
  */
 class GlyphConversationPickerDialog : DialogFragment() {
 
@@ -56,7 +57,7 @@ class GlyphConversationPickerDialog : DialogFragment() {
         }
     }
 
-    private lateinit var adapter: ContactAdapter
+    private lateinit var adapter: PickerAdapter
     private var allMode = true
 
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
@@ -65,14 +66,19 @@ class GlyphConversationPickerDialog : DialogFragment() {
         allMode = (arguments?.getString(ARG_MODE) ?: GlyphRule.FilterMode.ALL) == GlyphRule.FilterMode.ALL
         val selected = arguments?.getStringArrayList(ARG_SELECTED)?.toSet() ?: emptySet()
 
-        val contacts = if (hasContactsPermission(context)) loadContacts() else emptyList()
+        val isContactMode = packageName == GlyphRule.WILDCARD_PACKAGE
+        val items = when {
+            !isContactMode -> loadConversations(packageName)
+            hasContactsPermission(context) -> loadContacts()
+            else -> emptyList()
+        }
 
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_conversation_picker, null)
         val recycler = view.findViewById<RecyclerView>(R.id.recycler_conversations)
         val empty = view.findViewById<TextView>(R.id.empty_conversations)
 
-        adapter = ContactAdapter(
-            items = contacts,
+        adapter = PickerAdapter(
+            items = items,
             allMode = allMode,
             selected = selected,
             appLabel = appLabel(packageName)
@@ -82,12 +88,12 @@ class GlyphConversationPickerDialog : DialogFragment() {
         recycler.layoutManager = LinearLayoutManager(context)
         recycler.adapter = adapter
 
-        empty.text = if (!hasContactsPermission(context)) {
-            getString(R.string.glyph_notif_contacts_permission_needed)
-        } else {
-            getString(R.string.glyph_notif_no_contacts)
+        empty.text = when {
+            !isContactMode -> getString(R.string.glyph_notif_no_conversations)
+            !hasContactsPermission(context) -> getString(R.string.glyph_notif_contacts_permission_needed)
+            else -> getString(R.string.glyph_notif_no_contacts)
         }
-        empty.visibility = if (contacts.isEmpty()) View.VISIBLE else View.GONE
+        empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
 
         return MaterialAlertDialogBuilder(context)
             .setTitle(R.string.glyph_notif_conversations_title)
@@ -106,9 +112,13 @@ class GlyphConversationPickerDialog : DialogFragment() {
             .create()
     }
 
-    private data class ContactRow(val name: String, val photoUri: String?)
+    private data class PickerRow(val name: String, val photoUri: String?)
 
-    private fun loadContacts(): List<ContactRow> {
+    private fun loadConversations(packageName: String): List<PickerRow> =
+        GlyphNotificationUtils.loadDetectedConversations(AppPrefs.get(requireContext()), packageName)
+            .map { PickerRow(it.title, null) }
+
+    private fun loadContacts(): List<PickerRow> {
         val rows = LinkedHashMap<String, String?>()
         try {
             val cursor = requireContext().contentResolver.query(
@@ -131,7 +141,7 @@ class GlyphConversationPickerDialog : DialogFragment() {
         } catch (e: Exception) {
             android.util.Log.e(TAG, "Failed to load contacts: ${e.message}")
         }
-        return rows.map { (name, photo) -> ContactRow(name, photo) }
+        return rows.map { (name, photo) -> PickerRow(name, photo) }
     }
 
     private fun appLabel(packageName: String): String? {
@@ -151,13 +161,13 @@ class GlyphConversationPickerDialog : DialogFragment() {
 
     // --- Adapter ---
 
-    private class ContactAdapter(
-        private val items: List<ContactRow>,
+    private class PickerAdapter(
+        private val items: List<PickerRow>,
         allMode: Boolean,
         selected: Set<String>,
         private val appLabel: String?,
         private val onModeChanged: (String) -> Unit
-    ) : RecyclerView.Adapter<ContactAdapter.ViewHolder>() {
+    ) : RecyclerView.Adapter<PickerAdapter.ViewHolder>() {
 
         private var allChecked = allMode
         private val checked = selected.toMutableSet()

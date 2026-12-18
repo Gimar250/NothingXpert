@@ -172,7 +172,7 @@ class GlyphRuleEditorActivity : BaseActivity() {
 
     private fun showConversationPicker() {
         val current = rule ?: return
-        if (!GlyphConversationPickerDialog.hasContactsPermission(this)) {
+        if (current.isWildcard && !GlyphConversationPickerDialog.hasContactsPermission(this)) {
             contactsPermissionLauncher.launch(android.Manifest.permission.READ_CONTACTS)
             return
         }

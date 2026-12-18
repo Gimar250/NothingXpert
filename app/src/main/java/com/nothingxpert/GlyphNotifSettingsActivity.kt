@@ -190,9 +190,21 @@ class GlyphNotifSettingsActivity : BaseActivity() {
     private fun setupFab() {
         val fab = findViewById<FloatingActionButton>(R.id.fab_add)
         fab.setOnClickListener {
-            GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
-                GlyphRuleEditorActivity.launch(this, packageName)
-            }
+            val options = arrayOf(
+                getString(R.string.glyph_notif_new_app_rule),
+                getString(R.string.glyph_notif_new_contact_filter)
+            )
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setItems(options) { _, which ->
+                    if (which == 0) {
+                        GlyphAppPickerDialog.show(supportFragmentManager, emptySet()) { packageName, _ ->
+                            GlyphRuleEditorActivity.launch(this, packageName)
+                        }
+                    } else {
+                        GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
+                    }
+                }
+                .show()
         }
     }
 
