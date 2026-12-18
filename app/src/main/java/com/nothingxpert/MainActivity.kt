@@ -683,7 +683,7 @@ class MainActivity : BaseActivity() {
         val currentLanguage = LocaleHelper.getLanguage(this)
         val currentIndex = languageCodes.indexOf(currentLanguage).coerceAtLeast(0)
         
-        AlertDialog.Builder(this)
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle(R.string.pref_language_title)
             .setSingleChoiceItems(languages, currentIndex) { dialog, which ->
                 val selectedLanguage = languageCodes[which]

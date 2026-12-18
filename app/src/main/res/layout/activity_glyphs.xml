@@ -17,13 +17,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="12dp"
-            app:contentInsetStartWithNavigation="0dp"
-            app:navigationIcon="?attr/homeAsUpIndicator"
-            app:navigationIconTint="?attr/colorOnSurface"
-            app:titleTextAppearance="@style/Toolbar.TitleText"
-            app:titleTextColor="?attr/colorOnSurface" />
+            style="@style/Widget.NothingXpert.Toolbar" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -59,7 +53,7 @@
                     android:layout_height="wrap_content"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="18sp"
-                    android:fontFamily="@font/ndot57" />
+                    />
 
                 <TextView
                     android:id="@+id/device_status"

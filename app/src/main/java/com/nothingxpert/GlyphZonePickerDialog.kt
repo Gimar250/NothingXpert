@@ -53,6 +53,7 @@ class GlyphZonePickerDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val context = requireContext()
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_zone_picker, null)
+        FontHelper.applyToView(context, view)
 
         glyphZoneView = view.findViewById(R.id.glyph_zone_view)
         selectedZonesLabel = view.findViewById(R.id.selected_zones_label)
@@ -85,6 +86,7 @@ class GlyphZonePickerDialog : DialogFragment() {
         }
 
         return MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.glyph_notif_select_zones)
             .setView(view)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 // Drop the picker preview before handing the selection back: the editor

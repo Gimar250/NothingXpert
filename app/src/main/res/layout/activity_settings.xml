@@ -17,10 +17,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:title="@string/app_name"
-            app:titleTextAppearance="@style/Toolbar.TitleText"
-            app:navigationIconTint="?attr/colorOnSurface"
-            app:titleTextColor="?attr/colorOnSurface" />
+            style="@style/Widget.NothingXpert.Toolbar" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

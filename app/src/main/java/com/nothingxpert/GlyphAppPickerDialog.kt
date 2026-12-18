@@ -55,6 +55,7 @@ class GlyphAppPickerDialog : DialogFragment() {
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val context = requireContext()
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_app_picker, null)
+        FontHelper.applyToView(context, view)
 
         recyclerView = view.findViewById(R.id.recycler_apps)
         progressBar = view.findViewById(R.id.progress_bar)
@@ -165,6 +166,7 @@ class GlyphAppPickerDialog : DialogFragment() {
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
                 .inflate(R.layout.item_glyph_app_picker, parent, false)
+            FontHelper.applyToView(parent.context, view)
             return ViewHolder(view)
         }
 

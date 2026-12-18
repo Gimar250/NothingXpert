@@ -17,13 +17,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="12dp"
-            app:contentInsetStartWithNavigation="0dp"
-            app:navigationIcon="?attr/homeAsUpIndicator"
-            app:navigationIconTint="?attr/colorOnSurface"
-            app:titleTextAppearance="@style/Toolbar.TitleText"
-            app:titleTextColor="?attr/colorOnSurface" />
+            style="@style/Widget.NothingXpert.Toolbar" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -71,7 +65,7 @@
                         android:text="@string/glyph_notif_zones_title"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="20sp"
-                        android:fontFamily="@font/ndot57" />
+                        />
 
                     <TextView
                         android:id="@+id/zones_value"
@@ -119,7 +113,7 @@
                         android:text="@string/glyph_notif_animation_title"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="20sp"
-                        android:fontFamily="@font/ndot57" />
+                        />
 
                     <TextView
                         android:id="@+id/animation_value"
@@ -167,7 +161,7 @@
                         android:text="@string/glyph_notif_intensity_title"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="20sp"
-                        android:fontFamily="@font/ndot57" />
+                        />
 
                     <TextView
                         android:id="@+id/intensity_value"
@@ -216,7 +210,7 @@
                         android:text="@string/glyph_notif_conversations_title"
                         android:textColor="?attr/colorOnSurface"
                         android:textSize="20sp"
-                        android:fontFamily="@font/ndot57" />
+                        />
 
                     <TextView
                         android:id="@+id/conversations_value"

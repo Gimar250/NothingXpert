@@ -79,6 +79,7 @@ class GlyphConversationPickerDialog : DialogFragment() {
         val items = if (isContactMode) emptyList() else loadConversations(packageName)
 
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_glyph_conversation_picker, null)
+        FontHelper.applyToView(context, view)
         val recycler = view.findViewById<RecyclerView>(R.id.recycler_conversations)
         val empty = view.findViewById<TextView>(R.id.empty_conversations)
         val search = view.findViewById<TextInputEditText>(R.id.search_input)

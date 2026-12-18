@@ -3,17 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="24dp">
-
-    <TextView
-        android:id="@+id/dialog_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/glyph_notif_select_zones"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="22sp"
-        android:fontFamily="@font/ndot57"
-        android:gravity="center" />
+    android:paddingHorizontal="16dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="16dp">
 
     <com.nothingxpert.ui.GlyphZoneView
         android:id="@+id/glyph_zone_view"
@@ -28,7 +20,7 @@
         android:layout_marginTop="12dp"
         android:textColor="?attr/colorPrimary"
         android:textSize="13sp"
-        android:fontFamily="@font/ndot57"
+       
         android:gravity="center" />
 
 </LinearLayout>

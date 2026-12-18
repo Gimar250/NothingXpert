@@ -93,9 +93,17 @@
     </style>
 
     <!-- Toolbar styles -->
-    <style name="Toolbar.TitleText" parent="TextAppearance.Material3.TitleLarge">
-        <item name="fontFamily">@font/ndot57</item>
-        <item name="android:fontFamily">@font/ndot57</item>
+    <style name="Toolbar.TitleText" parent="TextAppearance.Material3.TitleLarge" />
+
+    <!-- The one toolbar recipe for sub-screens: paddings, nav icon and title styling. -->
+    <style name="Widget.NothingXpert.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:paddingVertical">12dp</item>
+        <item name="contentInsetStartWithNavigation">0dp</item>
+        <item name="navigationIcon">?attr/homeAsUpIndicator</item>
+        <item name="navigationIconTint">?attr/colorOnSurface</item>
+        <item name="titleTextAppearance">@style/Toolbar.TitleText</item>
+        <item name="titleTextColor">?attr/colorOnSurface</item>
     </style>
 
     <style name="Toolbar.TitleText.Collapsed">

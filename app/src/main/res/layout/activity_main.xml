@@ -34,7 +34,7 @@
                     android:text="NOTHING"
                     android:textSize="16sp"
                     android:textColor="?attr/colorOnSurfaceVariant"
-                    android:fontFamily="@font/ndot57"
+                   
                     android:letterSpacing="0.05" />
 
                 <TextView
@@ -44,7 +44,7 @@
                     android:text="XPERT"
                     android:textSize="40sp"
                     android:textColor="?attr/colorOnSurface"
-                    android:fontFamily="@font/ndot57"
+                   
                     android:letterSpacing="0.02" />
 
             </LinearLayout>
@@ -139,7 +139,7 @@
                             android:text="@string/ram_monitor_placeholder"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp"
-                            android:fontFamily="@font/ndot57"
+                           
                             android:letterSpacing="0.08" />
 
                         <TextView
@@ -150,7 +150,7 @@
                             android:text="@string/cpu_monitor_placeholder"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp"
-                            android:fontFamily="@font/ndot57"
+                           
                             android:letterSpacing="0.08" />
 
                         <TextView
@@ -161,7 +161,7 @@
                             android:text="@string/gpu_monitor_placeholder"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="13sp"
-                            android:fontFamily="@font/ndot57"
+                           
                             android:letterSpacing="0.08" />
 
                     </LinearLayout>
@@ -200,7 +200,7 @@
                                 android:text="@string/option_amoled_title"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="20sp"
-                                android:fontFamily="@font/ndot57"
+                               
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content" />
 
@@ -245,7 +245,7 @@
                                 android:text="@string/pref_language_title"
                                 android:textColor="?attr/colorOnSurface"
                                 android:textSize="20sp"
-                                android:fontFamily="@font/ndot57"
+                               
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content" />
 
@@ -265,7 +265,7 @@
                             android:layout_height="wrap_content"
                             android:textSize="14sp"
                             android:textColor="?attr/colorPrimary"
-                            android:fontFamily="@font/ndot57" />
+                            />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -295,7 +295,7 @@
                 android:paddingHorizontal="16dp"
                 android:text="@string/tab_main"
                 android:textSize="13sp"
-                android:fontFamily="@font/ndot57"
+               
                 android:textColor="?attr/colorOnSurface"
                 android:letterSpacing="0.06" />
 
@@ -308,7 +308,7 @@
                 android:paddingHorizontal="16dp"
                 android:text="@string/tab_options"
                 android:textSize="13sp"
-                android:fontFamily="@font/ndot57"
+               
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:letterSpacing="0.06" />
         </LinearLayout>

@@ -226,6 +226,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
         val fab = findViewById<FloatingActionButton>(R.id.fab_add)
         fab.setOnClickListener {
             val view = layoutInflater.inflate(R.layout.dialog_glyph_add_rule, null)
+            FontHelper.applyToView(this, view)
             val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.glyph_notif_add_rule_title)
                 .setView(view)

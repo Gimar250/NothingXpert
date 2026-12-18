@@ -42,6 +42,7 @@ class SettingsActivity : BaseActivity() {
         }
 
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
+        toolbar.title = getString(R.string.pref_category_lockscreen)
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
