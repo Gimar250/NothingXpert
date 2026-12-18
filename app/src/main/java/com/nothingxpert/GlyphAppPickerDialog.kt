@@ -53,6 +53,7 @@ class GlyphAppPickerDialog : DialogFragment() {
     private lateinit var searchInput: TextInputEditText
     private var fullList: List<AppItem> = emptyList()
     private lateinit var adapter: AppPickerAdapter
+    private var destroyed = false
 
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val context = requireContext()
@@ -94,9 +95,13 @@ class GlyphAppPickerDialog : DialogFragment() {
         recyclerView.visibility = View.GONE
 
         val excluded = arguments?.getStringArrayList(ARG_EXCLUDED)?.toSet() ?: emptySet()
+        // Capture the context and activity up front: the fragment may be detached
+        // (dialog cancelled) by the time the background load finishes.
+        val appContext = requireContext().applicationContext
+        val activity = requireActivity()
 
         Thread {
-            val pm = requireContext().packageManager
+            val pm = appContext.packageManager
             val intent = android.content.Intent(android.content.Intent.ACTION_MAIN, null)
             intent.addCategory(android.content.Intent.CATEGORY_LAUNCHER)
 
@@ -105,7 +110,7 @@ class GlyphAppPickerDialog : DialogFragment() {
             val appList = apps.mapNotNull { resolveInfo ->
                 val packageName = resolveInfo.activityInfo.packageName
                 // Hide self and already-mapped apps
-                if (packageName == requireContext().packageName) return@mapNotNull null
+                if (packageName == appContext.packageName) return@mapNotNull null
                 if (excluded.contains(packageName)) return@mapNotNull null
 
                 AppItem(
@@ -115,8 +120,8 @@ class GlyphAppPickerDialog : DialogFragment() {
                 )
             }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
 
-            requireActivity().runOnUiThread {
-                if (isAdded) {
+            activity.runOnUiThread {
+                if (isAdded && !destroyed) {
                     fullList = appList
                     adapter.updateData(appList)
                     progressBar.visibility = View.GONE
@@ -139,6 +144,7 @@ class GlyphAppPickerDialog : DialogFragment() {
     }
 
     override fun onDestroyView() {
+        destroyed = true
         super.onDestroyView()
         onAppSelected = null
     }
