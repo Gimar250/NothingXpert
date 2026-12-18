@@ -163,9 +163,7 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                 .commit()
         }
 
-        findViewById<View>(R.id.card_any_app).setOnClickListener {
-            GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
-        }
+        findViewById<View>(R.id.card_any_app).setOnClickListener { openAnyAppRules() }
     }
 
     private fun setupMappingsList() {
@@ -196,6 +194,27 @@ class GlyphNotifSettingsActivity : BaseActivity() {
                 GlyphRuleEditorActivity.launch(this, packageName)
             }
         }
+    }
+
+    private fun openAnyAppRules() {
+        val wildcards = getRules().filter { it.isWildcard }
+        if (wildcards.isEmpty()) {
+            GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
+            return
+        }
+        val labels = wildcards.map { rule ->
+            rule.conversations.joinToString(", ").ifEmpty { getString(R.string.glyph_notif_filter_all) }
+        }.plus(getString(R.string.glyph_notif_any_app_add_new)).toTypedArray()
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.glyph_notif_any_app)
+            .setItems(labels) { _, which ->
+                if (which < wildcards.size) {
+                    GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE, wildcards[which].id)
+                } else {
+                    GlyphRuleEditorActivity.launch(this, GlyphRule.WILDCARD_PACKAGE)
+                }
+            }
+            .show()
     }
 
     private fun getRules(): List<GlyphRule> = GlyphRuleStore.load(prefs)
@@ -265,7 +284,12 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
             val animationLabel = context.getString(animationLabelRes(item.animation))
             val filterLabel = if (item.filterMode == GlyphRule.FilterMode.SELECTED) {
-                context.getString(R.string.glyph_notif_filter_selected_count, item.conversations.size)
+                if (item.conversations.isEmpty()) {
+                    context.getString(R.string.glyph_notif_filter_none_selected)
+                } else {
+                    item.conversations.take(3).joinToString(", ") +
+                        if (item.conversations.size > 3) " +${item.conversations.size - 3}" else ""
+                }
             } else {
                 context.getString(R.string.glyph_notif_filter_all)
             }
