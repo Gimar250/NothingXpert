@@ -28,10 +28,16 @@ android {
                     keystoreProperties.load(stream)
                 }
 
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                    ?: error("Missing keyAlias in app/keystore.properties")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+                    ?: error("Missing keyPassword in app/keystore.properties")
+                storeFile = file(
+                    keystoreProperties.getProperty("storeFile")
+                        ?: error("Missing storeFile in app/keystore.properties")
+                )
+                storePassword = keystoreProperties.getProperty("storePassword")
+                    ?: error("Missing storePassword in app/keystore.properties")
             }
         }
     }

@@ -72,22 +72,17 @@ object RefreshRateController {
     }
 
     private fun applyViaRoot(value: String): Boolean {
-        val command = "${rootApplyCommand(value)}; ${rootClearMinCommand()}"
-        val write = RootShell.exec(command, timeoutMs = 2_500L)
-        if (write?.exitCode != 0) {
-            Log.w(TAG, "Root settings write failed: $write")
+        val command = "${rootApplyCommand(value)}; ${rootClearMinCommand()}; settings get system $SETTING_PEAK_REFRESH_RATE"
+        val res = RootShell.exec(command, timeoutMs = 2_500L)
+        if (res?.exitCode != 0) {
+            Log.w(TAG, "Root settings write/readback failed: $res")
             return false
         }
 
-        val read = RootShell.exec("settings get system $SETTING_PEAK_REFRESH_RATE", timeoutMs = 2_500L)
-        if (read?.exitCode != 0) {
-            Log.w(TAG, "Root settings readback failed: $read")
-            return false
-        }
-
-        return settingMatches(value, read.stdout.trim()).also { matched ->
+        val actual = res.stdout.trim()
+        return settingMatches(value, actual).also { matched ->
             if (!matched) {
-                Log.w(TAG, "Refresh rate readback mismatch: requested=$value actual=${read.stdout.trim()}")
+                Log.w(TAG, "Refresh rate readback mismatch: requested=$value actual=$actual")
             }
         }
     }

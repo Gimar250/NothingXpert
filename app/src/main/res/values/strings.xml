@@ -35,6 +35,8 @@
     <string name="pref_power_menu_hide_lockdown_summary">Remove the lockdown entry from the power button menu</string>
     <string name="pref_no_wake_on_plug_title">Don\'t wake screen on charger plug/unplug</string>
     <string name="pref_no_wake_on_plug_summary">Keep the screen off when the charging cable is connected or disconnected</string>
+    <string name="pref_disable_safe_volume_warning_title">Disable high volume warning</string>
+    <string name="pref_disable_safe_volume_warning_summary">Skip the safe listening threshold warning and volume cap when turning volume up</string>
     <string name="pref_double_tap_wake_title">Double tap to wake</string>
     <string name="pref_double_tap_wake_summary">Disable single tap to wake and require double tap</string>
     <string name="app_lock_title">App Lock</string>

@@ -22,8 +22,10 @@ class KeyguardHooks : BaseHook() {
         installDoubleTapSleep(lpparam)
         installSingleTapSleep(lpparam)
         installShufflePinHook(lpparam)
-        installDozeBlocker(lpparam)
-        installTouchBlocker(lpparam)
+        if (TOUCH_BLOCK_MS > 0L) {
+            installDozeBlocker(lpparam)
+            installTouchBlocker(lpparam)
+        }
         installTapToWakeRemap(lpparam)
     }
     
@@ -440,8 +442,10 @@ class KeyguardHooks : BaseHook() {
         try {
             val app = currentApplication()
             val dpm = app?.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
-            dpm?.lockNow()
-            return true
+            if (dpm != null) {
+                dpm.lockNow()
+                return true
+            }
         } catch (_: Throwable) {}
         
         return try {
@@ -572,8 +576,10 @@ class KeyguardHooks : BaseHook() {
             try {
                 val app = currentApplication()
                 val dpm = app?.getSystemService(Context.DEVICE_POLICY_SERVICE) as? DevicePolicyManager
-                dpm?.lockNow()
-                return true
+                if (dpm != null) {
+                    dpm.lockNow()
+                    return true
+                }
             } catch (_: Throwable) {}
             
             return try {

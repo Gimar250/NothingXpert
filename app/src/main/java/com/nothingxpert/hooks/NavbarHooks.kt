@@ -173,9 +173,9 @@ class NavbarHooks : BaseHook() {
                 Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!inputViewClass.isInstance(param.thisObject)) return
                         maybeInitImePrefs(param.thisObject)
                         if (!isHideImeBarEnabled()) return
-                        if (!inputViewClass.isInstance(param.thisObject)) return
                         val bottom = param.args[3] as? Int ?: return
                         if (bottom == 0) return
                         param.args[3] = 0

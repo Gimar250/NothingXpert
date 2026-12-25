@@ -442,6 +442,7 @@ class DepthWallpaperHooks : BaseHook() {
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         scrimControllerInstance = param.thisObject
+                        if (!isEnabled()) return
                         val scrimAlpha = readScrimBehindAlpha(param.thisObject)
                         currentScrimStateName = readScrimStateName(param.thisObject) ?: currentScrimStateName
                         mainHandler.post {

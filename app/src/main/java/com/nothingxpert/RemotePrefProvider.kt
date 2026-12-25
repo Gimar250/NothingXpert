@@ -10,9 +10,9 @@ import java.io.FileNotFoundException
 
 class RemotePrefProvider : RemotePreferenceProvider(
     AUTHORITY,
-    // The settings UI writes the default preference file in credential-protected storage.
-    // Serve that live file to remote readers (Gboard/SystemUI/Launcher) to avoid stale DE copies.
-    arrayOf(RemotePreferenceFile(PREF_FILE, false))
+    // AppPrefs and all PreferenceFragments store the default preference file in
+    // device-protected (DE) storage so UI, boot services, and Xposed hooks share one file.
+    arrayOf(RemotePreferenceFile(PREF_FILE, true))
 ) {
     override fun checkAccess(prefFileName: String, prefKey: String, write: Boolean): Boolean {
         val ctx = context ?: return false
@@ -47,18 +47,20 @@ class RemotePrefProvider : RemotePreferenceProvider(
         }
 
         if (file != null) {
-            val wantsWrite = mode.contains("w")
+            val openMode = when (mode) {
+                "r" -> ParcelFileDescriptor.MODE_READ_ONLY
+                "w", "wt" -> ParcelFileDescriptor.MODE_CREATE or
+                    ParcelFileDescriptor.MODE_TRUNCATE or
+                    ParcelFileDescriptor.MODE_WRITE_ONLY
+                else -> throw IllegalArgumentException("Unsupported mode: $mode")
+            }
+            val wantsWrite = openMode != ParcelFileDescriptor.MODE_READ_ONLY
             if (wantsWrite) {
                 if (!canWriteFromCaller()) {
                     throw SecurityException("Caller not allowed")
                 }
                 file.parentFile?.mkdirs()
-                return ParcelFileDescriptor.open(
-                    file,
-                    ParcelFileDescriptor.MODE_CREATE or
-                        ParcelFileDescriptor.MODE_TRUNCATE or
-                        ParcelFileDescriptor.MODE_WRITE_ONLY
-                )
+                return ParcelFileDescriptor.open(file, openMode)
             }
 
             if (!canReadFromCaller()) {
@@ -67,7 +69,7 @@ class RemotePrefProvider : RemotePreferenceProvider(
             if (!file.exists()) {
                 throw FileNotFoundException(file.absolutePath)
             }
-            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            return ParcelFileDescriptor.open(file, openMode)
         }
         return super.openFile(uri, mode)
     }

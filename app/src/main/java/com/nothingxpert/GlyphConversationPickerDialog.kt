@@ -200,6 +200,7 @@ class GlyphConversationPickerDialog : DialogFragment() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        if (!::adapter.isInitialized) return
         // Keep what was ticked in the dialog across rotation.
         outState.putString(
             STATE_MODE,

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import com.google.android.material.color.DynamicColors
 import com.nothingxpert.hooks.KeyActions
+import com.nothingxpert.hooks.SafeVolumeHooks
 
 class NothingXpertApp : Application() {
 
@@ -38,10 +39,24 @@ class NothingXpertApp : Application() {
             ) {
                 sendKeyActions(prefs)
             }
+            if (key == SafeVolumeHooks.PREF_DISABLE_SAFE_VOLUME_WARNING) {
+                sendSafeVolumePreference(prefs)
+            }
         }
         keyActionListeners += listener
         prefs.registerOnSharedPreferenceChangeListener(listener)
         sendKeyActions(prefs)
+        sendSafeVolumePreference(prefs)
+    }
+
+    private fun sendSafeVolumePreference(prefs: SharedPreferences) {
+        val intent = Intent(HookEntry.ACTION_SAFE_VOLUME_CHANGED)
+            .setPackage("android")
+            .putExtra(
+                SafeVolumeHooks.PREF_DISABLE_SAFE_VOLUME_WARNING,
+                prefs.getBoolean(SafeVolumeHooks.PREF_DISABLE_SAFE_VOLUME_WARNING, false)
+            )
+        sendBroadcast(intent)
     }
 
     private fun sendKeyActions(prefs: SharedPreferences) {

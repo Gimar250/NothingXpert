@@ -9,15 +9,14 @@ import com.nothingxpert.R
 object PreferenceUtils {
     @JvmStatic
     fun setFirstAndLastItemMargin(holder: PreferenceViewHolder) {
-        val layoutParams = holder.itemView.layoutParams as ViewGroup.MarginLayoutParams
-        
-        // Cast to RecyclerView.ViewHolder to access RecyclerView methods
-        val rvHolder = holder as RecyclerView.ViewHolder
-        val position = rvHolder.adapterPosition
+        val layoutParams = holder.itemView.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        @Suppress("DEPRECATION")
+        val position = holder.adapterPosition
 
         // Set margin for the first item
         if (position == 0) {
             layoutParams.topMargin = MiscUtils.dpToPx(12)
+            layoutParams.bottomMargin = 0
         } else if (position != RecyclerView.NO_POSITION) {
             // Set margin for all other items
             layoutParams.topMargin = 0

@@ -99,36 +99,6 @@ class AppLockHooks : BaseHook() {
         }
     }
 
-    fun registerScreenOffReceiver() {
-        if (screenOffReceiverRegistered) return
-        val ctx = currentApplication() ?: return
-        try {
-            val filter = android.content.IntentFilter().apply {
-                addAction(Intent.ACTION_SCREEN_OFF)
-                addAction(Intent.ACTION_SCREEN_ON)
-            }
-            val receiver = object : android.content.BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    KeyguardHooks.lastWakeTapTs = 0L
-                    KeyguardHooks.lastWakeTapX = -1
-                    KeyguardHooks.lastWakeTapY = -1
-                    if (intent?.action == Intent.ACTION_SCREEN_OFF) {
-                        KeyguardHooks.lastScreenOffTs = android.os.SystemClock.uptimeMillis()
-                    }
-                    unlockedPackages.clear()
-                    log("Cleared app-lock cache on screen off")
-                }
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                ctx.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-            } else {
-                ctx.registerReceiver(receiver, filter)
-            }
-            screenOffReceiverRegistered = true
-        } catch (t: Throwable) {
-            log("failed to register screen-off receiver: $t")
-        }
-    }
     
     private fun isAppUnlocked(packageName: String): Boolean {
         return unlockedPackages.contains(packageName)

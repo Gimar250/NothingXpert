@@ -118,6 +118,12 @@ class GlyphNotificationService : NotificationListenerService() {
         Thread(r, "GlyphNotif-Worker").apply { isDaemon = true }
     }
 
+    // Dedicated executor for slow root dumpsys refreshes so they don't stall LED writes
+    // and can be cleanly shut down in onDestroy().
+    private val essentialExecutor = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "GlyphNotif-Essential").apply { isDaemon = true }
+    }
+
     private data class ActiveLighting(val zones: Set<String>, val animation: String)
 
     // Track active notification keys → their lighting, in arrival order.
@@ -126,7 +132,8 @@ class GlyphNotificationService : NotificationListenerService() {
 
     // Glyph animation loop state. Bumped to cancel the running animation.
     @Volatile private var animationGeneration = 0
-    private var animationRunnable: Runnable? = null
+    @Volatile private var animationRunnable: Runnable? = null
+    private val destroyed = AtomicBoolean(false)
 
     // The glyph service drops the session when the screen turns on; reopen it on
     // the next refresh so active notifications can light again.
@@ -158,6 +165,9 @@ class GlyphNotificationService : NotificationListenerService() {
 
     @Volatile
     private var essentialPackages: Set<String> = emptySet()
+
+    @Volatile
+    private var hasCompletedEssentialRefresh: Boolean = false
 
     @Volatile
     private var lastEssentialPackagesRefreshMs: Long = 0L
@@ -269,7 +279,7 @@ class GlyphNotificationService : NotificationListenerService() {
         }
 
         // Clear any stale debug state at startup. We enable it lazily only while a session is active.
-        disableDebugModeAsync()
+        disableDebugModeAsync(force = true)
 
         // Initialize Glyph SDK
         initGlyphManager()
@@ -286,9 +296,10 @@ class GlyphNotificationService : NotificationListenerService() {
 
     override fun onDestroy() {
         Log.d(TAG, "Service destroyed")
-        // Stop the animation loop before the executor goes away, or its next tick
-        // submits to a shut-down executor and throws on the main thread.
+        destroyed.set(true)
+        // Stop the animation loop and drop pending callbacks before shutting down executors.
         stopGlyphAnimation()
+        handler.removeCallbacksAndMessages(null)
         try {
             prefs.unregisterOnSharedPreferenceChangeListener(prefChangeListener)
         } catch (_: Exception) {}
@@ -306,6 +317,9 @@ class GlyphNotificationService : NotificationListenerService() {
         }
         try {
             glyphExecutor.shutdown()
+        } catch (_: Exception) {}
+        try {
+            essentialExecutor.shutdownNow()
         } catch (_: Exception) {}
         super.onDestroy()
     }
@@ -362,22 +376,26 @@ class GlyphNotificationService : NotificationListenerService() {
         } catch (_: Exception) {}
     }
 
-    private fun disableDebugModeAsync() {
+    private fun disableDebugModeAsync(force: Boolean = false) {
         // Skip the per-minute root round-trip when debug mode was never enabled.
-        if (!debugModeEnabled) return
-        debugModeEnabled = false
-        Thread {
-            try {
-                val res = RootShell.exec(DEBUG_DISABLE_CMD)
-                if (res?.exitCode == 0) {
-                    Log.d(TAG, "Glyph debug mode disabled via root")
-                } else {
-                    Log.w(TAG, "Failed to disable glyph debug mode")
+        if (!force && !debugModeEnabled) return
+        try {
+            glyphExecutor.execute {
+                try {
+                    val res = RootShell.exec(DEBUG_DISABLE_CMD)
+                    if (res?.exitCode == 0) {
+                        debugModeEnabled = false
+                        Log.d(TAG, "Glyph debug mode disabled via root")
+                    } else {
+                        Log.w(TAG, "Failed to disable glyph debug mode")
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed to disable glyph debug mode: ${e.message}")
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Failed to disable glyph debug mode: ${e.message}")
             }
-        }.start()
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Service is shutting down.
+        }
     }
 
     private fun initSysfsFallbackAsync() {
@@ -968,24 +986,15 @@ class GlyphNotificationService : NotificationListenerService() {
         val cached = essentialPackages
         if (cached.contains(packageName)) return true
 
-        if (cached.isEmpty()) {
-            // Startup race: avoid missing essential overlay while async warmup is still running.
-            waitForEssentialRefreshInFlight(ESSENTIAL_IN_FLIGHT_WAIT_MS)
-            if (essentialPackages.contains(packageName)) return true
-
-            val now = SystemClock.elapsedRealtime()
+        val now = SystemClock.elapsedRealtime()
+        if (!hasCompletedEssentialRefresh) {
             if (now - lastEssentialSyncAttemptMs >= ESSENTIAL_SYNC_RETRY_WINDOW_MS) {
                 lastEssentialSyncAttemptMs = now
-                if (refreshEssentialPackagesSync()) {
-                    if (essentialPackages.contains(packageName)) return true
-                }
+                refreshEssentialPackagesAsync(force = true)
             }
-
-            refreshEssentialPackagesAsync(force = true)
             return false
         }
 
-        val now = SystemClock.elapsedRealtime()
         if (now - lastEssentialPackagesRefreshMs > ESSENTIAL_REFRESH_INTERVAL_MS) {
             refreshEssentialPackagesAsync(force = false)
         }
@@ -993,26 +1002,34 @@ class GlyphNotificationService : NotificationListenerService() {
     }
 
     private fun refreshEssentialPackagesAsync(force: Boolean) {
+        if (destroyed.get()) return
         val now = SystemClock.elapsedRealtime()
-        if (!force && now - lastEssentialPackagesRefreshMs <= ESSENTIAL_REFRESH_INTERVAL_MS) return
+        if (!force && hasCompletedEssentialRefresh &&
+            now - lastEssentialPackagesRefreshMs <= ESSENTIAL_REFRESH_INTERVAL_MS
+        ) return
         if (!essentialRefreshInFlight.compareAndSet(false, true)) return
 
-        Thread {
-            try {
-                val res = RootShell.exec(ESSENTIAL_LIST_CMD, timeoutMs = 12_000L)
-                if (res != null) {
-                    essentialPackages = parseEssentialPackages(res.stdout)
-                    lastEssentialPackagesRefreshMs = SystemClock.elapsedRealtime()
-                    Log.d(TAG, "Essential package cache refreshed: ${essentialPackages.size}")
-                } else {
-                    Log.w(TAG, "Failed to refresh essential package cache")
+        try {
+            essentialExecutor.execute {
+                try {
+                    val res = RootShell.exec(ESSENTIAL_LIST_CMD, timeoutMs = 12_000L)
+                    if (res != null) {
+                        essentialPackages = parseEssentialPackages(res.stdout)
+                        hasCompletedEssentialRefresh = true
+                        lastEssentialPackagesRefreshMs = SystemClock.elapsedRealtime()
+                        Log.d(TAG, "Essential package cache refreshed: ${essentialPackages.size}")
+                    } else {
+                        Log.w(TAG, "Failed to refresh essential package cache")
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "Essential package refresh error: ${e.message}")
+                } finally {
+                    essentialRefreshInFlight.set(false)
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Essential package refresh error: ${e.message}")
-            } finally {
-                essentialRefreshInFlight.set(false)
             }
-        }.start()
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            essentialRefreshInFlight.set(false)
+        }
     }
 
     private fun parseEssentialPackages(raw: String): Set<String> {
@@ -1195,6 +1212,7 @@ class GlyphNotificationService : NotificationListenerService() {
         intensity: String = GlyphIntensity.AUTO
     ) {
         stopGlyphAnimation()
+        if (destroyed.get()) return
         val frames = GlyphAnimator.framesFor(animation, zones)
         if (frames.isEmpty()) {
             activateGlyphs(zones, intensity)
@@ -1205,12 +1223,21 @@ class GlyphNotificationService : NotificationListenerService() {
         var index = 0
         val runnable = object : Runnable {
             override fun run() {
-                if (generation != animationGeneration) return
+                if (destroyed.get() || generation != animationGeneration) return
                 val frame = frames[index % frames.size]
                 index++
+                if (frame.durationMs == Long.MAX_VALUE) {
+                    try {
+                        glyphExecutor.execute {
+                            if (destroyed.get() || generation != animationGeneration) return@execute
+                            applyZones(frame.zones, intensity)
+                        }
+                    } catch (_: java.util.concurrent.RejectedExecutionException) {}
+                    return
+                }
                 try {
                     glyphExecutor.execute {
-                        if (generation != animationGeneration) return@execute
+                        if (destroyed.get() || generation != animationGeneration) return@execute
                         applyZones(frame.zones, intensity)
                     }
                 } catch (_: java.util.concurrent.RejectedExecutionException) {

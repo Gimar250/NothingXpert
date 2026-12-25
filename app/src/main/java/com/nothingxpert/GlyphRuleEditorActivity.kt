@@ -206,7 +206,10 @@ class GlyphRuleEditorActivity : BaseActivity() {
         zonesValue.text = if (current.zones.isEmpty()) {
             getString(R.string.glyph_notif_no_zones_selected)
         } else {
-            current.zones.sorted().joinToString(" · ")
+            val isPhone1 = GlyphsActivity.isPhone1()
+            current.zones
+                .sortedBy { GlyphZoneNames.sortKey(it, isPhone1) }
+                .joinToString(" · ") { GlyphZoneNames.displayName(it, isPhone1) }
         }
 
         animationValue.text = getString(animationLabelRes(current.animation))

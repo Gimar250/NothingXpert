@@ -81,6 +81,14 @@
             android:defaultValue="false"
             app:iconSpaceReserved="false" />
 
+        <com.nothingxpert.ui.preferences.MaterialSwitchPreference
+            android:key="pref_disable_safe_volume_warning"
+            android:title="@string/pref_disable_safe_volume_warning_title"
+            android:summaryOn="@string/pref_disable_safe_volume_warning_summary"
+            android:summaryOff="@string/pref_disable_safe_volume_warning_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false" />
+
     </com.nothingxpert.ui.preferences.MaterialPreferenceCategory>
 
 	<com.nothingxpert.ui.preferences.MaterialPreferenceCategory

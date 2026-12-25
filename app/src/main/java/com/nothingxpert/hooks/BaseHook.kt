@@ -91,7 +91,7 @@ abstract class BaseHook {
             }
 
             val value = if (useRemotePrefs) {
-                try { XPrefs.getBoolean(key, defValue) } catch (_: Throwable) { null }
+                try { XPrefs.getBooleanOrNull(key, defValue) } catch (_: Throwable) { null }
             } else null
             
             val result = value ?: try {
@@ -115,7 +115,7 @@ abstract class BaseHook {
             }
 
             val value = if (useRemotePrefs) {
-                try { XPrefs.getInt(key, defValue) } catch (_: Throwable) { null }
+                try { XPrefs.getIntOrNull(key, defValue) } catch (_: Throwable) { null }
             } else null
 
             val result = value ?: try {
@@ -139,7 +139,7 @@ abstract class BaseHook {
             }
 
             val result = if (useRemotePrefs) {
-                try { XPrefs.getString(key, defValue) } catch (_: Throwable) { null }
+                try { XPrefs.getStringOrNull(key) } catch (_: Throwable) { null }
             } else null
             
             val value = result ?: try {
@@ -161,15 +161,13 @@ abstract class BaseHook {
                 }
             }
 
-            val result = if (useRemotePrefs) {
-                try {
-                    XPrefs.prefs?.getStringSet(key, defValue) ?: defValue
-                } catch (_: Throwable) { defValue }
-            } else {
-                try {
-                    getXsp()?.getStringSet(key, defValue) ?: defValue
-                } catch (_: Throwable) { defValue }
-            }
+            val value = if (useRemotePrefs) {
+                try { XPrefs.getStringSetOrNull(key) } catch (_: Throwable) { null }
+            } else null
+
+            val result = value ?: try {
+                getXsp()?.getStringSet(key, defValue) ?: defValue
+            } catch (_: Throwable) { defValue }
 
             synchronized(stringSetPrefCache) {
                 stringSetPrefCache[key] = now to result
@@ -191,19 +189,29 @@ abstract class BaseHook {
             }
         }
         
+        private val activityThreadClass: Class<*>? by lazy {
+            try { Class.forName("android.app.ActivityThread") } catch (_: Throwable) { null }
+        }
+        private val currentActivityThreadMethod: java.lang.reflect.Method? by lazy {
+            try { activityThreadClass?.getMethod("currentActivityThread") } catch (_: Throwable) { null }
+        }
+        private val getSystemContextMethod: java.lang.reflect.Method? by lazy {
+            try { activityThreadClass?.getMethod("getSystemContext") } catch (_: Throwable) { null }
+        }
+        private val currentApplicationMethod: java.lang.reflect.Method? by lazy {
+            try { activityThreadClass?.getMethod("currentApplication") } catch (_: Throwable) { null }
+        }
+
         fun getSystemContext(): Context? {
             return try {
-                val at = Class.forName("android.app.ActivityThread")
-                val thread = de.robv.android.xposed.XposedHelpers.callStaticMethod(at, "currentActivityThread")
-                de.robv.android.xposed.XposedHelpers.callMethod(thread, "getSystemContext") as? Context
+                val thread = currentActivityThreadMethod?.invoke(null) ?: return null
+                getSystemContextMethod?.invoke(thread) as? Context
             } catch (_: Throwable) { null }
         }
         
         fun currentApplication(): android.app.Application? {
             return try {
-                val at = Class.forName("android.app.ActivityThread")
-                val method = at.getMethod("currentApplication")
-                method.invoke(null) as? android.app.Application
+                currentApplicationMethod?.invoke(null) as? android.app.Application
             } catch (_: Throwable) { null }
         }
 

@@ -122,10 +122,27 @@ object SysfsGlyphController {
      */
     fun turnOff() {
         val base = sysfsBase ?: return
+        val cmds = mutableListOf<String>()
         // Explicitly zero out all_white_leds_br in case that's the active write path.
-        sysfsWrite("$base/all_white_leds_br", "0")
-        writeFrame(base, IntArray(PHONE1_CHANNEL_COUNT))
-        sysfsWrite("$base/setting_br", "0")
+        cmds.add(sysfsWriteCmd("$base/all_white_leds_br", "0"))
+        when (writeMode) {
+            WriteMode.GLYPH_FRAME_CSV -> {
+                cmds.add(sysfsWriteCmd("$base/glyph_frame", IntArray(PHONE1_CHANNEL_COUNT).joinToString(",")))
+            }
+            WriteMode.GLYPH_FRAME_SPACE -> {
+                cmds.add(sysfsWriteCmd("$base/glyph_frame", IntArray(PHONE1_CHANNEL_COUNT).joinToString(" ")))
+            }
+            WriteMode.INDIVIDUAL -> {
+                for (i in 0 until PHONE1_CHANNEL_COUNT) {
+                    cmds.add(sysfsWriteCmd("$base/led${i}_br", "0"))
+                }
+            }
+            WriteMode.ALL_WHITE -> {
+                // Already zeroed above.
+            }
+        }
+        cmds.add(sysfsWriteCmd("$base/setting_br", "0"))
+        execBatch(cmds)
     }
 
     /**
@@ -161,15 +178,35 @@ object SysfsGlyphController {
                 sysfsWrite("$base/glyph_frame", frame.joinToString(" "))
             }
             WriteMode.INDIVIDUAL -> {
-                for (i in frame.indices) {
-                    sysfsWrite("$base/led${i}_br", frame[i].coerceIn(0, MAX_BRIGHTNESS).toString())
+                val cmds = frame.indices.map { i ->
+                    sysfsWriteCmd("$base/led${i}_br", frame[i].coerceIn(0, MAX_BRIGHTNESS).toString())
                 }
+                execBatch(cmds)
             }
             WriteMode.ALL_WHITE -> {
                 // all_white_leds_br is all-or-nothing: a single brightness for every LED.
                 val anyActive = frame.any { it > 0 }
                 sysfsWrite("$base/all_white_leds_br", if (anyActive) MAX_BRIGHTNESS.toString() else "0")
             }
+        }
+    }
+
+    private fun sysfsWriteCmd(path: String, value: String): String =
+        "echo ${RootShell.shQuote(value)} > ${RootShell.shQuote(path)}"
+
+    private fun execBatch(commands: List<String>): Boolean {
+        if (commands.isEmpty()) return true
+        return try {
+            val res = RootShell.exec(commands.joinToString("; "), timeoutMs = 1_200L)
+            if (res?.exitCode == 0) {
+                true
+            } else {
+                Log.d(TAG, "sysfs batch write failed (exit=${res?.exitCode})")
+                false
+            }
+        } catch (e: Exception) {
+            Log.d(TAG, "sysfs batch write error: ${e.message}")
+            false
         }
     }
 

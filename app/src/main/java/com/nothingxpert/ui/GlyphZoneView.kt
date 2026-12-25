@@ -488,34 +488,38 @@ class GlyphZoneView @JvmOverloads constructor(
         var viewportHeight = 1f
         var pathData = ""
 
-        var event = parser.eventType
-        while (event != XmlPullParser.END_DOCUMENT) {
-            if (event == XmlPullParser.START_TAG) {
-                when (parser.name) {
-                    "vector" -> {
-                        viewportWidth = parser.getAttributeFloatValue(
-                            ANDROID_NS,
-                            "viewportWidth",
-                            parser.getAttributeFloatValue(null, "viewportWidth", 1f)
-                        )
-                        viewportHeight = parser.getAttributeFloatValue(
-                            ANDROID_NS,
-                            "viewportHeight",
-                            parser.getAttributeFloatValue(null, "viewportHeight", 1f)
-                        )
-                    }
+        try {
+            var event = parser.eventType
+            while (event != XmlPullParser.END_DOCUMENT) {
+                if (event == XmlPullParser.START_TAG) {
+                    when (parser.name) {
+                        "vector" -> {
+                            viewportWidth = parser.getAttributeFloatValue(
+                                ANDROID_NS,
+                                "viewportWidth",
+                                parser.getAttributeFloatValue(null, "viewportWidth", 1f)
+                            )
+                            viewportHeight = parser.getAttributeFloatValue(
+                                ANDROID_NS,
+                                "viewportHeight",
+                                parser.getAttributeFloatValue(null, "viewportHeight", 1f)
+                            )
+                        }
 
-                    "path" -> {
-                        pathData = parser.getAttributeValue(ANDROID_NS, "pathData")
-                            ?: parser.getAttributeValue(null, "pathData")
-                            ?: ""
-                        if (pathData.isNotEmpty()) {
-                            break
+                        "path" -> {
+                            pathData = parser.getAttributeValue(ANDROID_NS, "pathData")
+                                ?: parser.getAttributeValue(null, "pathData")
+                                ?: ""
+                            if (pathData.isNotEmpty()) {
+                                break
+                            }
                         }
                     }
                 }
+                event = parser.next()
             }
-            event = parser.next()
+        } finally {
+            parser.close()
         }
 
         return VectorPathData(

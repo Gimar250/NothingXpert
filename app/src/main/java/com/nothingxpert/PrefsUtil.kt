@@ -20,7 +20,6 @@ object PrefsUtil {
             if (prefsDir.exists()) relaxDir(prefsDir)
             if (file.exists()) {
                 file.setReadable(true, false)
-                file.setWritable(true, false)
             }
         } catch (_: Throwable) {
         }
@@ -29,17 +28,14 @@ object PrefsUtil {
     fun syncToDeviceProtected(context: Context) {
         try {
             val deContext = context.createDeviceProtectedStorageContext()
-            val cePrefs = File("${context.applicationInfo.dataDir}/shared_prefs/${context.packageName}_preferences.xml")
             val deDir = File(deContext.dataDir, "shared_prefs")
             val dePrefs = File(deDir, "${context.packageName}_preferences.xml")
             if (!deDir.exists()) deDir.mkdirs()
             relaxDir(deContext.dataDir)
             relaxDir(deContext.dataDir.parentFile ?: File("/data/user_de/0"))
             relaxDir(deDir)
-            if (cePrefs.exists()) {
-                cePrefs.copyTo(dePrefs, overwrite = true)
+            if (dePrefs.exists()) {
                 dePrefs.setReadable(true, false)
-                dePrefs.setWritable(true, false)
             }
         } catch (_: Throwable) {
         }

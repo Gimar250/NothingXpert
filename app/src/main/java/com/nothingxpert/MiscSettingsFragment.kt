@@ -31,7 +31,7 @@ class MiscSettingsFragment : BasePreferenceFragment() {
             val intent = android.content.Intent(HookEntry.ACTION_IME_BAR_TOGGLED).apply {
                 putExtra(HookEntry.EXTRA_IME_BAR_ENABLED, enabled)
             }
-            requireContext().sendBroadcast(intent)
+            requireContext().sendBroadcast(intent, "com.nothingxpert.permission.APP_LOCK")
             Thread { forceStopGboardRoot() }.start()
         }
     }
@@ -128,13 +128,5 @@ class MiscSettingsFragment : BasePreferenceFragment() {
     override fun onPause() {
         super.onPause()
         preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(prefListener)
-    }
-
-    override fun onPreferenceTreeClick(preference: Preference): Boolean {
-        if (preference.key == HookEntry.PREF_UNDISMISSABLE_NOTIFS) {
-            startActivity(Intent(requireContext(), UndismissableNotifsSettingsActivity::class.java))
-            return true
-        }
-        return super.onPreferenceTreeClick(preference)
     }
 }

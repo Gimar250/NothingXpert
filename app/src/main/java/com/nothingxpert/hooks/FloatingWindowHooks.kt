@@ -414,24 +414,11 @@ class FloatingWindowHooks : BaseHook() {
 
         if (isExpanded) {
             d1 = "━━━━ BATTERY ━━━━"
-            stringBuilder.clear()
-            stringBuilder.append("Level: ").append(batteryLevel ?: 0).append("%  Temp: ").append(batteryTemp ?: 0).append("°C")
-            d2 = stringBuilder.toString()
-
-            stringBuilder.clear()
-            stringBuilder.append("Current: ").append(batteryCurrent).append("  Volt: ").append(batteryVoltage)
-            d3 = stringBuilder.toString()
-
+            d2 = "Level: ${batteryLevel ?: 0}%  Temp: ${batteryTemp ?: 0}°C"
+            d3 = "Current: $batteryCurrent  Volt: $batteryVoltage"
             d4 = "━━━━ SYSTEM ━━━━"
-
-            stringBuilder.clear()
-            stringBuilder.append("Uptime: ").append(uptime).append("  ").append(swapInfo)
-            d5 = stringBuilder.toString()
-
-            stringBuilder.clear()
-            stringBuilder.append("Free RAM: ").append(availRam)
-            d6 = stringBuilder.toString()
-
+            d5 = "Uptime: $uptime  $swapInfo"
+            d6 = "Used RAM: $availRam"
             d7 = cpuFreqs
             d8 = "▲ Tap to collapse"
         } else {

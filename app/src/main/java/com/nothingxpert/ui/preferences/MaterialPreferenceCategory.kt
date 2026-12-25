@@ -25,11 +25,9 @@ class MaterialPreferenceCategory @JvmOverloads constructor(
         holder.isDividerAllowedAbove = false
         holder.isDividerAllowedBelow = false
 
-        val layoutParams = holder.itemView.layoutParams as ViewGroup.MarginLayoutParams
-        
-        // Cast to RecyclerView.ViewHolder to access RecyclerView methods
-        val rvHolder = holder as RecyclerView.ViewHolder
-        val position = rvHolder.adapterPosition
+        val layoutParams = holder.itemView.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        @Suppress("DEPRECATION")
+        val position = holder.adapterPosition
 
         if (position == 0) {
             layoutParams.topMargin = MiscUtils.dpToPx(12)

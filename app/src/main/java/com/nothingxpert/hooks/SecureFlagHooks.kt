@@ -159,16 +159,6 @@ class SecureFlagHooks : BaseHook() {
             lp.flags = lp.flags and WindowManager.LayoutParams.FLAG_SECURE.inv()
             log("cleared FLAG_SECURE on ${lp.packageName}")
         }
-        try {
-            val field = WindowManager.LayoutParams::class.java.getDeclaredField("privateFlags")
-            field.isAccessible = true
-            val current = field.getInt(lp)
-            val secureBit = WindowManager.LayoutParams.FLAG_SECURE
-            if (current and secureBit != 0) {
-                field.setInt(lp, current and secureBit.inv())
-                log("cleared private FLAG_SECURE on ${lp.packageName}")
-            }
-        } catch (_: Throwable) {}
     }
     
     private fun isAllowSecureScreenshots() = getPreferenceBoolean(PREF_ALLOW_SECURE, false)

@@ -1,8 +1,6 @@
 package com.nothingxpert
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import de.robv.android.xposed.IXposedHookLoadPackage
@@ -21,6 +19,7 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
     private val hooks = listOf(
         KeyguardHooks(),
         VolumeHooks(),
+        SafeVolumeHooks(),
         PowerButtonHooks(),
         PlugWakeHooks(),
         SecureFlagHooks(),
@@ -135,6 +134,9 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
         if (key == PlugWakeHooks.PREF_NO_WAKE_ON_PLUG) {
             PlugWakeHooks.refreshFromPrefs()
         }
+        if (key == SafeVolumeHooks.PREF_DISABLE_SAFE_VOLUME_WARNING) {
+            SafeVolumeHooks.refreshFromPrefs()
+        }
         if (key == FloatingWindowHooks.PREF_FLOATING_WINDOW_ENABLED ||
             key == FloatingWindowHooks.PREF_FLOATING_WINDOW_SIZE) {
             FloatingWindowHooks.refreshFromPrefs()
@@ -196,6 +198,7 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
     companion object {
         const val MODULE_PKG = "com.nothingxpert"
         const val ACTION_KEY_ACTIONS_CHANGED = "com.nothingxpert.action.KEY_ACTIONS_CHANGED"
+        const val ACTION_SAFE_VOLUME_CHANGED = "com.nothingxpert.action.SAFE_VOLUME_CHANGED"
         const val SYSTEMUI_PKG = "com.android.systemui"
         const val GBOARD_PKG = "com.google.android.inputmethod.latin"
         const val ACTION_IME_BAR_TOGGLED = "com.nothingxpert.action.IME_BAR_TOGGLED"

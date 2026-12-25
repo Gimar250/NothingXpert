@@ -23,7 +23,7 @@ class PowerMenuHooks : BaseHook() {
 
                         val actions = param.result as? Array<*> ?: return
                         param.result = actions
-                            .filterNotNull()
+                            .filterIsInstance<String>()
                             .filter { key ->
                                 !(hideEmergency && key == GLOBAL_ACTION_EMERGENCY) &&
                                     !(hideLockdown && key == GLOBAL_ACTION_LOCKDOWN)
