@@ -2,46 +2,11 @@ package com.nothingxpert
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.addCallback
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import com.google.android.material.appbar.AppBarLayout
-import com.google.android.material.appbar.MaterialToolbar
 
-class AppsActivity : BaseActivity() {
+class AppsActivity : BaseSubActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        onBackPressedDispatcher.addCallback(this) {
-            finish()
-            applyForwardAnimation()
-        }
-
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(R.layout.activity_apps)
-
-        val appBar = findViewById<AppBarLayout>(R.id.appbar)
-        ViewCompat.setOnApplyWindowInsetsListener(appBar) { view, insets ->
-            val statusBarInsets = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            view.updatePadding(top = statusBarInsets.top)
-            insets
-        }
-
-        // Handle navigation bar / gesture insets so the last row isn't overlapped
-        val contentScroll = findViewById<android.widget.ScrollView>(R.id.content_scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(contentScroll) { view, insets ->
-            val navInsets = insets.getInsets(
-                WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.systemGestures()
-            )
-            view.updatePadding(bottom = navInsets.bottom)
-            insets
-        }
-
-        val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
-        toolbar.title = getString(R.string.pref_category_apps)
-        setSupportActionBar(toolbar)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        setupSubScreen(R.layout.activity_apps, R.string.pref_category_apps, R.id.content_scroll)
 
         // Configure App Lock row
         val row = findViewById<android.view.View>(R.id.row_app_lock)
@@ -82,11 +47,5 @@ class AppsActivity : BaseActivity() {
             startActivity(Intent(this, UndismissableNotifsSettingsActivity::class.java))
             applyBackAnimation()
         }
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        applyForwardAnimation()
-        return true
     }
 }

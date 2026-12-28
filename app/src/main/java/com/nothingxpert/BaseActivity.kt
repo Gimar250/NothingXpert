@@ -61,16 +61,24 @@ abstract class BaseActivity : AppCompatActivity() {
     /**
      * Apply the standard slide animation for navigating forward
      */
-    @Suppress("DEPRECATION")
     protected fun applyForwardAnimation() {
-        overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.slide_in_left, R.anim.slide_out_right)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.slide_in_left, R.anim.slide_out_right)
+        }
     }
 
     /**
      * Apply the standard slide animation for navigating backward
      */
-    @Suppress("DEPRECATION")
     protected fun applyBackAnimation() {
-        overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.slide_in_right, R.anim.slide_out_left)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(R.anim.slide_in_right, R.anim.slide_out_left)
+        }
     }
 }

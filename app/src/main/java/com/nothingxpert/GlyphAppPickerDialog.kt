@@ -152,9 +152,13 @@ class GlyphAppPickerDialog : DialogFragment() {
     // --- Adapter ---
 
     class AppPickerAdapter(
-        private var apps: List<AppItem>,
+        initialApps: List<AppItem>,
         private val onClick: (AppItem) -> Unit
-    ) : RecyclerView.Adapter<AppPickerAdapter.ViewHolder>() {
+    ) : androidx.recyclerview.widget.ListAdapter<AppItem, AppPickerAdapter.ViewHolder>(DIFF_CALLBACK) {
+
+        init {
+            submitList(initialApps)
+        }
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val icon: ImageView = view.findViewById(R.id.app_icon)
@@ -170,18 +174,25 @@ class GlyphAppPickerDialog : DialogFragment() {
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val app = apps[position]
+            val app = getItem(position)
             holder.label.text = app.label
             holder.packageName.text = app.packageName
             holder.icon.setImageDrawable(app.icon)
             holder.itemView.setOnClickListener { onClick(app) }
         }
 
-        override fun getItemCount() = apps.size
-
         fun updateData(newList: List<AppItem>) {
-            apps = newList
-            notifyDataSetChanged()
+            submitList(newList.toList())
+        }
+
+        companion object {
+            private val DIFF_CALLBACK = object : androidx.recyclerview.widget.DiffUtil.ItemCallback<AppItem>() {
+                override fun areItemsTheSame(oldItem: AppItem, newItem: AppItem): Boolean =
+                    oldItem.packageName == newItem.packageName
+
+                override fun areContentsTheSame(oldItem: AppItem, newItem: AppItem): Boolean =
+                    oldItem.packageName == newItem.packageName && oldItem.label == newItem.label
+            }
         }
     }
 }

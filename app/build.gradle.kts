@@ -8,12 +8,12 @@ plugins {
 
 android {
     namespace = "com.nothingxpert"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.nothingxpert"
         minSdk = 30
-        targetSdk = 34
+        targetSdk = 36
         versionCode = 16
         versionName = "1.6"
     }
@@ -44,7 +44,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

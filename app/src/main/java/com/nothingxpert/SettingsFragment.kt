@@ -350,7 +350,7 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
                 val config = if (bitmap.config == Bitmap.Config.HARDWARE) {
                     Bitmap.Config.ARGB_8888
                 } else {
-                    bitmap.config
+                    bitmap.config ?: Bitmap.Config.ARGB_8888
                 }
                 return bitmap.copy(config, false) ?: bitmap
             }
