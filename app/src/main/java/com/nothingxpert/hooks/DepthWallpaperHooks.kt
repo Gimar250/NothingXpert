@@ -26,6 +26,9 @@ import java.util.concurrent.Executors
 
 class DepthWallpaperHooks : BaseHook() {
     override val tag = "DepthWallpaper"
+    private val clipRootLoc = IntArray(2)
+    private val clipViewLoc = IntArray(2)
+    private val clipRect = Rect()
 
     override fun install(lpparam: XC_LoadPackage.LoadPackageParam) {
         if (lpparam.packageName != SYSTEMUI_PKG) return
@@ -255,27 +258,25 @@ class DepthWallpaperHooks : BaseHook() {
         val context = systemUiContext ?: return
         refreshTrackedViews(root, context)
 
-        val rootLoc = IntArray(2)
+        val rootLoc = clipRootLoc
+        val viewLoc = clipViewLoc
         root.getLocationOnScreen(rootLoc)
 
         var clipBottom = root.height
         val clockBottom = clockContainerView?.takeIf { it.height > 0 }?.let { view ->
-            val loc = IntArray(2)
-            view.getLocationOnScreen(loc)
-            (loc[1] - rootLoc[1]) + view.height + dp(24)
+            view.getLocationOnScreen(viewLoc)
+            (viewLoc[1] - rootLoc[1]) + view.height + dp(24)
         }
 
         val notificationTop = notificationStackView?.takeIf { it.height > 0 }?.let { view ->
-            val loc = IntArray(2)
-            view.getLocationOnScreen(loc)
-            loc[1] - rootLoc[1]
+            view.getLocationOnScreen(viewLoc)
+            viewLoc[1] - rootLoc[1]
         }
         val widgetTop = widgetHostView
             ?.takeIf { it.height > 0 && it.visibility == View.VISIBLE }
             ?.let { view ->
-                val loc = IntArray(2)
-                view.getLocationOnScreen(loc)
-                loc[1] - rootLoc[1]
+                view.getLocationOnScreen(viewLoc)
+                viewLoc[1] - rootLoc[1]
             }
 
         if (notificationTop != null && notificationTop > 0) {
@@ -288,7 +289,8 @@ class DepthWallpaperHooks : BaseHook() {
             clipBottom = maxOf(clipBottom, clockBottom)
         }
 
-        imageView.clipBounds = Rect(0, 0, root.width, clipBottom.coerceIn(1, root.height))
+        clipRect.set(0, 0, root.width, clipBottom.coerceIn(1, root.height))
+        imageView.clipBounds = clipRect
     }
 
     private fun updateDepthLayering() {

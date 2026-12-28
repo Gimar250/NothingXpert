@@ -109,7 +109,7 @@ object GlyphRuleStore {
     fun save(prefs: SharedPreferences, rules: List<GlyphRule>) {
         val array = JSONArray()
         rules.forEach { array.put(JSONObject(it.toJson())) }
-        prefs.edit().putString(KEY, array.toString()).commit()
+        prefs.edit().putString(KEY, array.toString()).apply()
     }
 
     private fun parseArray(raw: String): List<GlyphRule> = try {

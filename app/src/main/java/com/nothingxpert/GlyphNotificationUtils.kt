@@ -45,7 +45,9 @@ object GlyphNotificationUtils {
     private val detectedLock = Any()
     private var detectedCache: MutableMap<String, DetectedConversation>? = null
     private var detectedPersistScheduled = false
-    private val detectedPersistHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val detectedPersistExecutor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "GlyphNotif-DetectedPersist").apply { isDaemon = true }
+    }
 
     /** Names a notification can be matched against (group/contact/sender). */
     fun extractConversationCandidates(sbn: StatusBarNotification): List<String> {
@@ -60,8 +62,13 @@ object GlyphNotificationUtils {
         add(extras.getCharSequence(Notification.EXTRA_TITLE))
         add(extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
 
-        extras.getParcelableArrayList<android.app.Person>(Notification.EXTRA_PEOPLE_LIST)
-            ?.forEach { add(it.name) }
+        val people = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelableArrayList(Notification.EXTRA_PEOPLE_LIST, android.app.Person::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            extras.getParcelableArrayList<android.app.Person>(Notification.EXTRA_PEOPLE_LIST)
+        }
+        people?.forEach { add(it.name) }
 
         @Suppress("DEPRECATION")
         (extras.getParcelable("android.messagingStyle") as? Notification.MessagingStyle)
@@ -120,13 +127,13 @@ object GlyphNotificationUtils {
             if (detectedPersistScheduled) return
             detectedPersistScheduled = true
         }
-        detectedPersistHandler.postDelayed({
+        detectedPersistExecutor.schedule({
             val snapshot = synchronized(detectedLock) {
                 detectedPersistScheduled = false
                 detectedCache?.values?.map { it.toJson() }?.toSet() ?: emptySet()
             }
             prefs.edit().putStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, snapshot).apply()
-        }, 500L)
+        }, 500L, java.util.concurrent.TimeUnit.MILLISECONDS)
     }
 
     fun loadDetectedConversations(prefs: SharedPreferences, packageName: String? = null): List<DetectedConversation> {

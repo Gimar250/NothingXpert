@@ -30,17 +30,15 @@ object PreferenceUtils {
     fun setBackgroundResource(preference: Preference, holder: PreferenceViewHolder) {
         val parent = preference.parent ?: return
 
-        val visiblePreferences = mutableListOf<Preference>()
-
+        var itemCount = 0
+        var position = -1
         for (i in 0 until parent.preferenceCount) {
             val pref = parent.getPreference(i)
             if (pref.key != null && pref.isVisible && pref !is MaterialPreferenceCategory) {
-                visiblePreferences.add(pref)
+                if (pref === preference) position = itemCount
+                itemCount++
             }
         }
-
-        val itemCount = visiblePreferences.size
-        val position = visiblePreferences.indexOf(preference)
 
         when {
             itemCount == 1 -> {

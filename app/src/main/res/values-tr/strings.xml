@@ -2,16 +2,12 @@
     <string name="app_name">NothingXpert</string>
     <string name="xposed_description">NothingOS kilit ekranına tek dokunuşla uyutma özelliği ekler.</string>
     <string name="pref_category_lockscreen">Kilit Ekranı</string>
-    <string name="lockscreen_category_summary">Tek dokunuşla uyutma ve diğer kilit ekranı iyileştirmeleri</string>
     <string name="pref_single_tap_sleep_title">Tek dokunuşla uyut</string>
     <string name="pref_single_tap_sleep_summary">Kilit ekranında tek dokunuşla ekranı kapat</string>
     <string name="pref_shuffle_pin_title">PIN tuşlarını karıştır</string>
     <string name="pref_shuffle_pin_summary">Kilit ekranında PIN tuş takımının düzenini rastgele yap</string>
-    <string name="general_on">Açık</string>
-    <string name="general_off">Kapalı</string>
     <string name="restart_systemui">SystemUI\'ı Yeniden Başlat</string>
     <string name="pref_category_misc">Çeşitli</string>
-    <string name="misc_category_summary">Diğer iyileştirmeler ve özelleştirmeler</string>
     <string name="pref_category_display">Ekran</string>
     <string name="pref_max_refresh_rate_title">Maksimum yenileme hızı</string>
     <string name="max_refresh_rate_system_default">Sistem varsayılanı</string>
@@ -53,13 +49,11 @@
     <string name="tab_main">Ana</string>
     <string name="tab_options">Seçenekler</string>
     <string name="pref_category_apps">Uygulamalar</string>
-    <string name="apps_category_summary">Uygulama kilidi ve diğer uygulama odaklı iyileştirmeler</string>
     <string name="option_amoled_title">AMOLED Teması</string>
     <string name="option_amoled_summary">Tam siyah arka plan kullan</string>
     
     <!-- Status Bar -->
     <string name="pref_category_status_bar">Durum Çubuğu</string>
-    <string name="status_bar_category_summary">Durum çubuğu hareketleri ve özelleştirmeleri</string>
     <string name="pref_category_gestures">Hareketler</string>
     <string name="pref_status_bar_double_tap_title">Çift dokunuşla uyut</string>
     <string name="pref_status_bar_double_tap_summary">Durum çubuğuna çift dokunarak ekranı kapat</string>
@@ -84,7 +78,6 @@
     <string name="floating_window_size_medium">Orta</string>
     <string name="floating_window_size_large">Büyük</string>
     <!-- Language -->
-    <string name="language_category_summary">Uygulama dilini değiştir</string>
     <string name="pref_language_title">Uygulama Dili</string>
     <string name="pref_language_summary">Tercih ettiğin dili seç</string>
     <string name="language_english">İngilizce</string>
@@ -96,7 +89,6 @@
     <string name="toast_systemui_restart_failed">SystemUI yeniden başlatılamadı: %1$s</string>
     <string name="biometric_unlock_title">Uygulama Kilidini Aç</string>
     <string name="biometric_unlock_subtitle">Açmak için kimliğinizi doğrulayın</string>
-    <string name="app_lock_locked_text">NothingXpert tarafından kilitlendi</string>
     <string name="lockscreen_locked_text">Kilitli</string>
 
     <!-- Depth Wallpaper -->
@@ -126,7 +118,6 @@
 
     <!-- Glyphs -->
     <string name="pref_category_glyphs">Glyphs</string>
-    <string name="glyphs_category_summary">Glyph LED bildirim kontrolleri</string>
     <string name="glyphs_device_detected">Tespit edilen: %1$s</string>
     <string name="glyphs_device_testing_as">Test edilen model: %1$s</string>
     <string name="glyphs_device_unsupported">Desteklenmeyen cihaz — Glyphler için Nothing Phone (1) veya (2) gereklidir</string>
@@ -152,7 +143,6 @@
     <string name="glyph_intensity_high">Yüksek</string>
     <string name="glyph_notif_select_app">Bir uygulama seçin</string>
     <string name="glyph_notif_no_zones_selected">Lütfen en az bir bölge seçin</string>
-    <string name="glyph_notif_app_already_mapped">Bu uygulama zaten yapılandırılmış</string>
     <string name="glyph_notif_search_hint">Uygulamalarda ara…</string>
 
     <!-- Glyph Zone Names - Phone 1 -->
@@ -163,4 +153,54 @@
     <string name="glyph_notif_access_title">Bildirim erişimi gerekli</string>
     <string name="glyph_notif_access_summary">Gelen bildirimleri algılamak için bildirim erişimi izni verin</string>
     <string name="glyph_notif_access_button">Ayarları Aç</string>
+
+    <!-- Added translations for parity -->
+    <string name="app_lock_no_apps">Geçerli filtreyle eşleşen uygulama yok.</string>
+    <string name="glyph_anim_breathing">Nefes alma</string>
+    <string name="glyph_anim_flicker">Titreşim</string>
+    <string name="glyph_anim_ping_pong">Ping-pong</string>
+    <string name="glyph_anim_pulse">Nabız</string>
+    <string name="glyph_anim_static">Sabit</string>
+    <string name="glyph_anim_wave">Dalga</string>
+    <string name="glyph_notif_add_rule_title">Kural ekle</string>
+    <string name="glyph_notif_all_notifications">Bu uygulamanın tüm bildirimleri</string>
+    <string name="glyph_notif_all_notifications_short">Tüm bildirimler</string>
+    <string name="glyph_notif_animation_title">Animasyon</string>
+    <string name="glyph_notif_any_app">Herhangi bir uygulama (kişi filtresi)</string>
+    <string name="glyph_notif_contacts_permission_needed">Kişilerinizi listelemek için kişiler izni gereklidir.</string>
+    <string name="glyph_notif_contacts_title">Kişiler</string>
+    <string name="glyph_notif_conversations_title">Sohbetler</string>
+    <string name="glyph_notif_filter_all">Tüm bildirimler</string>
+    <string name="glyph_notif_filter_none_selected">Sohbet seçilmedi</string>
+    <string name="glyph_notif_new_app_rule">Uygulama kuralı</string>
+    <string name="glyph_notif_new_app_rule_summary">Yüklü bir uygulama seçin ve bölgelerini, animasyonunu ve sohbetlerini ayarlayın</string>
+    <string name="glyph_notif_new_contact_filter">Kişi filtresi (herhangi bir uygulama)</string>
+    <string name="glyph_notif_new_contact_filter_summary">Seçilen kişiler herhangi bir uygulamadan mesaj gönderdiğinde Glyphleri yak</string>
+    <string name="glyph_notif_no_contacts">Bu cihazda kişi bulunamadı.</string>
+    <string name="glyph_notif_no_conversations">Henüz sohbet algılanmadı.\nBu uygulamadan bildirim geldiğinde burada görünürler.</string>
+    <string name="glyph_notif_relight_summary">Ekran kapandığında bekleyen bildirimleri yeniden yak</string>
+    <string name="glyph_notif_relight_title">Ekran kapanınca yeniden yak</string>
+    <string name="glyph_notif_respect_dnd_summary">Rahatsız Etmeyin açıkken veya bildirim sessizken Glyphleri yakma</string>
+    <string name="glyph_notif_respect_dnd_title">Rahatsız Etmeyin ve sessiz bildirimleri atla</string>
+    <string name="glyph_notif_rules_title">Kurallar</string>
+    <string name="glyph_notif_save">Kaydet</string>
+    <string name="glyph_notif_screen_on_summary">Telefon kullanımdayken bile Glyphler yanık kalsın</string>
+    <string name="glyph_notif_screen_on_title">Ekran açıkken yakmaya devam et</string>
+    <string name="glyph_notif_search_contacts_hint">Kişilerde ara…</string>
+    <string name="glyph_notif_search_conversations_hint">Sohbetlerde ara…</string>
+    <string name="glyph_notif_wildcard_needs_conversations">En az bir sohbet seçin</string>
+    <string name="glyph_notif_zones_title">Glyph bölgeleri</string>
+    <string name="power_action_default">Varsayılan (asistan)</string>
+    <string name="power_action_power_menu">Güç menüsü</string>
+    <string name="pref_apply_remaps_screen_on_summary">Ses uzun basma eylemleri ekran açıkken de çalışır (kısa basma sesi değiştirir)</string>
+    <string name="pref_apply_remaps_screen_on_title">Ekran açıkken ses yeniden eşlemelerini uygula</string>
+    <string name="pref_lockscreen_flashlight_tap_summary">Fener açıkken kilit ekranında dokunulabilir bir kısayol göster</string>
+    <string name="pref_lockscreen_flashlight_tap_title">Kilit ekranı fener kısayolu</string>
+    <string name="pref_no_wake_on_plug_summary">Şarj kablosu takıldığında veya çıkarıldığında ekranı kapalı tut</string>
+    <string name="pref_no_wake_on_plug_title">Şarj takma/çıkarmada ekranı uyandırma</string>
+    <string name="pref_power_hold_action_title">Güç düğmesi uzun basma</string>
+    <string name="pref_power_menu_hide_emergency_summary">Güç menüsünden acil arama seçeneğini kaldır</string>
+    <string name="pref_power_menu_hide_emergency_title">Güç menüsünde acil aramayı gizle</string>
+    <string name="pref_power_menu_hide_lockdown_summary">Güç menüsünden kilitleme seçeneğini kaldır</string>
+    <string name="pref_power_menu_hide_lockdown_title">Güç menüsünde kilitlemeyi gizle</string>
 </resources>

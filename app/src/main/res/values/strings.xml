@@ -2,18 +2,14 @@
     <string name="app_name">NothingXpert</string>
     <string name="xposed_description">Adds single-tap-to-sleep on the lock screen for NothingOS.</string>
     <string name="pref_category_lockscreen">Lock Screen</string>
-    <string name="lockscreen_category_summary">Single tap to sleep and other lock screen tweaks</string>
     <string name="pref_single_tap_sleep_title">Single tap to sleep</string>
     <string name="pref_single_tap_sleep_summary">Turn screen off with one tap on the lock screen</string>
     <string name="pref_shuffle_pin_title">Shuffle PIN keys</string>
     <string name="pref_shuffle_pin_summary">Randomize the PIN keypad layout on the lock screen</string>
     <string name="pref_lockscreen_flashlight_tap_title">Flashlight lock screen shortcut</string>
     <string name="pref_lockscreen_flashlight_tap_summary">Show a tappable lock screen prompt while the flashlight is on</string>
-    <string name="general_on">On</string>
-    <string name="general_off">Off</string>
     <string name="restart_systemui">Restart SystemUI</string>
     <string name="pref_category_misc">Miscellaneous</string>
-    <string name="misc_category_summary">Other tweaks and customizations</string>
     <string name="pref_category_display">Display</string>
     <string name="pref_max_refresh_rate_title">Maximum refresh rate</string>
     <string name="max_refresh_rate_system_default">System default</string>
@@ -69,13 +65,11 @@
     <string name="tab_main">Main</string>
     <string name="tab_options">Options</string>
     <string name="pref_category_apps">Apps</string>
-    <string name="apps_category_summary">App Lock and other app-specific tweaks</string>
     <string name="option_amoled_title">AMOLED Theme</string>
     <string name="option_amoled_summary">Use pitch black background</string>
     
     <!-- Status Bar -->
     <string name="pref_category_status_bar">Status Bar</string>
-    <string name="status_bar_category_summary">Gestures and customizations for the status bar</string>
     <string name="pref_category_gestures">Gestures</string>
     <string name="pref_status_bar_double_tap_title">Double tap to sleep</string>
     <string name="pref_status_bar_double_tap_summary">Turn screen off by double tapping the status bar</string>
@@ -101,7 +95,6 @@
     <string name="floating_window_size_large">Large</string>
 
     <!-- Language -->
-    <string name="language_category_summary">Change app language</string>
     <string name="pref_language_title">App Language</string>
     <string name="pref_language_summary">Select your preferred language</string>
     <string name="language_english">English</string>
@@ -113,7 +106,6 @@
     <string name="toast_systemui_restart_failed">Failed to restart SystemUI: %1$s</string>
     <string name="biometric_unlock_title">Unlock App</string>
     <string name="biometric_unlock_subtitle">Authenticate to open</string>
-    <string name="app_lock_locked_text">Locked by Nothing Xpert</string>
     <string name="lockscreen_locked_text">Locked</string>
 
     <!-- Depth Wallpaper -->
@@ -141,7 +133,6 @@
 
     <!-- Glyphs -->
     <string name="pref_category_glyphs">Glyphs</string>
-    <string name="glyphs_category_summary">Glyph LED notification controls</string>
     <string name="glyphs_device_detected">Detected: %1$s</string>
     <string name="glyphs_device_testing_as">Testing as: %1$s</string>
     <string name="glyphs_device_unsupported">Unsupported device — Glyphs require Nothing Phone (1) or (2)</string>
@@ -162,7 +153,6 @@
     <string name="glyph_notif_select_zones">Select glyph zones</string>
     <string name="glyph_notif_select_app">Select an app</string>
     <string name="glyph_notif_no_zones_selected">Please select at least one zone</string>
-    <string name="glyph_notif_app_already_mapped">This app is already configured</string>
     <string name="glyph_notif_search_hint">Search apps…</string>
     <string name="glyph_notif_screen_on_title">Keep lighting with screen on</string>
     <string name="glyph_notif_screen_on_summary">Glyphs stay on even while the phone is in use</string>
@@ -188,7 +178,6 @@
     <string name="glyph_notif_all_notifications">All notifications of this app</string>
     <string name="glyph_notif_all_notifications_short">All notifications</string>
     <string name="glyph_notif_filter_all">All notifications</string>
-    <string name="glyph_notif_filter_selected_count">%1$d conversations</string>
     <string name="glyph_notif_filter_none_selected">No conversations selected</string>
     <string name="glyph_notif_contacts_permission_needed">Contacts permission is needed to list your contacts.</string>
     <string name="glyph_notif_no_contacts">No contacts found on this device.</string>
