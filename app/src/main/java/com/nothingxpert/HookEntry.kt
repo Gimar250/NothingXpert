@@ -68,9 +68,34 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
             }
         }
         
-        // Register IME toggle receiver in system_server
+        // Defer IME toggle receiver and remote-pref listener until systemReady
+        // (IActivityManager and IContentService are null during handleLoadPackage("android")).
         if (pkg == "android") {
-            registerImeToggleReceiver()
+            deferSystemServerInit(lpparam)
+        }
+    }
+
+    private fun deferSystemServerInit(lpparam: XC_LoadPackage.LoadPackageParam) {
+        try {
+            val amsClass = XposedHelpers.findClass(
+                "com.android.server.am.ActivityManagerService",
+                lpparam.classLoader
+            )
+            XposedBridge.hookAllMethods(
+                amsClass,
+                "systemReady",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        registerImeToggleReceiver()
+                        if (XPrefs.prefs != null) {
+                            XPrefs.addOnPreferenceUpdateListener(this@HookEntry)
+                            XPrefs.registerPreferenceChangeListener()
+                        }
+                    }
+                }
+            )
+        } catch (t: Throwable) {
+            XposedBridge.log("NothingXpert: Failed to hook ActivityManagerService.systemReady: $t")
         }
     }
     

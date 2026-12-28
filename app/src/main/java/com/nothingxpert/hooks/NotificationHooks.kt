@@ -79,7 +79,8 @@ class NotificationHooks : BaseHook() {
         val ctx = getSystemContext() ?: return
         try {
             XPrefs.init(ctx.applicationContext)
-            XPrefs.registerPreferenceChangeListener()
+            // Do not register content observer yet; IContentService is null during handleLoadPackage("android").
+            // HookEntry calls registerPreferenceChangeListener() once ActivityManagerService.systemReady completes.
             useRemotePrefs = true
             log("RemotePreferences enabled for system_server prefs")
         } catch (t: Throwable) {

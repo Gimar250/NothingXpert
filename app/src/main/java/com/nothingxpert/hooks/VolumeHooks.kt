@@ -69,54 +69,27 @@ class VolumeHooks : BaseHook() {
         }
         
         var dispatchHooked = false
-        safeHook("PhoneWindowManager.interceptKeyBeforeDispatching (WS)") {
-            val wsClass = Class.forName("android.view.WindowManagerPolicy\$WindowState", false, lpparam.classLoader)
-            XposedHelpers.findAndHookMethod(
-                PHONE_WINDOW_MANAGER_CLASS,
-                lpparam.classLoader,
+        safeHook("PhoneWindowManager.interceptKeyBeforeDispatching") {
+            val pwmClass = XposedHelpers.findClass(PHONE_WINDOW_MANAGER_CLASS, lpparam.classLoader)
+            val hooks = XposedBridge.hookAllMethods(
+                pwmClass,
                 "interceptKeyBeforeDispatching",
-                wsClass,
-                KeyEvent::class.java,
-                Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        val event = param.args.getOrNull(1) as? KeyEvent ?: return
+                        val event = param.args.firstOrNull { it is KeyEvent } as? KeyEvent ?: return
                         val pwm = param.thisObject
                         val pm = XposedHelpers.getObjectField(pwm, "mPowerManager") as? PowerManager ?: return
                         val ctx = XposedHelpers.getObjectField(pwm, "mContext") as? Context
                         runnableContext = ctx
                         if (handleVolumeForTracks(event, pm, ctx)) {
-                            log("interceptBeforeDispatch consumed (WS)")
+                            log("interceptBeforeDispatch consumed")
                             param.result = 0L
                         }
                     }
                 }
             )
-            dispatchHooked = true
-        }
-        
-        if (!dispatchHooked) {
-            safeHook("PhoneWindowManager.interceptKeyBeforeDispatching (fallback)") {
-                XposedHelpers.findAndHookMethod(
-                    PHONE_WINDOW_MANAGER_CLASS,
-                    lpparam.classLoader,
-                    "interceptKeyBeforeDispatching",
-                    KeyEvent::class.java,
-                    Int::class.javaPrimitiveType,
-                    object : XC_MethodHook() {
-                        override fun beforeHookedMethod(param: MethodHookParam) {
-                            val event = param.args.getOrNull(0) as? KeyEvent ?: return
-                            val pwm = param.thisObject
-                            val pm = XposedHelpers.getObjectField(pwm, "mPowerManager") as? PowerManager ?: return
-                            val ctx = XposedHelpers.getObjectField(pwm, "mContext") as? Context
-                            runnableContext = ctx
-                            if (handleVolumeForTracks(event, pm, ctx)) {
-                                log("interceptBeforeDispatch consumed (fallback)")
-                                param.result = 0L
-                            }
-                        }
-                    }
-                )
+            if (hooks.isNotEmpty()) {
+                dispatchHooked = true
             }
         }
         

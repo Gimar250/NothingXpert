@@ -65,22 +65,21 @@ class AppLockHooks : BaseHook() {
             )
         }
 
-        safeHook("Instrumentation.callActivityOnActivityResult") {
+        safeHook("Activity.onActivityResult") {
             XposedHelpers.findAndHookMethod(
-                android.app.Instrumentation::class.java,
-                "callActivityOnActivityResult",
                 Activity::class.java,
+                "onActivityResult",
                 Int::class.javaPrimitiveType,
                 Int::class.javaPrimitiveType,
                 Intent::class.java,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        val activity = param.args[0] as? Activity ?: return
-                        val requestCode = param.args[1] as? Int ?: return
+                        val activity = param.thisObject as? Activity ?: return
+                        val requestCode = param.args[0] as? Int ?: return
                         if (requestCode != APP_LOCK_REQUEST_CODE) return
 
                         authInProgress.remove(activity.hashCode())
-                        val resultCode = param.args[2] as? Int ?: Activity.RESULT_CANCELED
+                        val resultCode = param.args[1] as? Int ?: Activity.RESULT_CANCELED
 
                         if (resultCode == Activity.RESULT_OK) {
                             unlockedPackages.add(activity.packageName)
