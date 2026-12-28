@@ -45,6 +45,10 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             // Only sign when the keystore is configured; otherwise assembleRelease
             // fails with "Keystore file not set" instead of producing an unsigned APK.
             if (hasReleaseKeystore) {

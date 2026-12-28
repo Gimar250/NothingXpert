@@ -262,11 +262,8 @@ class NavbarHooks : BaseHook() {
                 zeroBottomPaddingUp(v)
                 hiddenAny = true
             }
-            if (hiddenAny) {
+            if (hideImeNavBarClasses(decor) || hiddenAny) {
                 log("IME nav bar hidden for ${ims.javaClass.name}")
-            }
-            if (hideImeNavBarClasses(decor)) {
-                hiddenAny = true
             }
             zeroBottomPaddingUp(decor, 6)
             adjustImeInputViewPadding(decor)
@@ -481,14 +478,6 @@ class NavbarHooks : BaseHook() {
             "com.android.systemui.navigationbar.views.NavigationBarView",
             "com.android.systemui.navigationbar.NavigationBarView",
             "com.android.systemui.statusbar.phone.NavigationBarView"
-        )
-
-        // Class names for GBoard InputMethodService hierarchy
-        private val GBOARD_INPUT_CLASSES = listOf(
-            "com.android.inputmethod.latin.LatinIME",
-            "dyh",  // Obfuscated parent
-            "moa",  // Obfuscated parent that extends InputMethodService
-            "android.inputmethodservice.InputMethodService"
         )
 
         private const val PREF_HIDE_IME_BAR = "pref_hide_ime_bar"

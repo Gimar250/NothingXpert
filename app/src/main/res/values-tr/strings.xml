@@ -113,6 +113,8 @@
     <string name="pref_depth_wallpaper_no_subject">Duvar kağıdında konu tespit edilemedi</string>
     <string name="pref_depth_wallpaper_subject_extracted">Konu başarıyla ayrıştırıldı</string>
     <string name="pref_depth_wallpaper_extraction_failed">Konu ayrıştırılamadı — Google Play Hizmetlerini kontrol edin</string>
+    <string name="pref_disable_safe_volume_warning_title">Güvenli ses uyarısını devre dışı bırak</string>
+    <string name="pref_disable_safe_volume_warning_summary">Yüksek ses uyarısını ve otomatik ses sınırını kapat</string>
 
     <!-- Volume action entries -->
     <string name="volume_action_default">Varsayılan (ses değişimi)</string>

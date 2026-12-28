@@ -120,7 +120,7 @@ class SettingsFragment : BasePreferenceFragment(), SharedPreferences.OnSharedPre
                     mainHandler.post {
                         if (isAdded) {
                             statusPref?.summary = getString(R.string.pref_depth_wallpaper_no_wallpaper)
-                            Toast.makeText(ctx, R.string.pref_depth_wallpaper_no_wallpaper, Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx.applicationContext, R.string.pref_depth_wallpaper_no_wallpaper, Toast.LENGTH_SHORT).show()
                         }
                     }
                     return@submit

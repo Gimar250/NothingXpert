@@ -97,10 +97,8 @@ class GlyphAppPickerDialog : DialogFragment() {
         recyclerView.visibility = View.GONE
 
         val excluded = arguments?.getStringArrayList(ARG_EXCLUDED)?.toSet() ?: emptySet()
-        // Capture the context and activity up front: the fragment may be detached
-        // (dialog cancelled) by the time the background load finishes.
         val appContext = requireContext().applicationContext
-        val activity = requireActivity()
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
         Thread {
             val pm = appContext.packageManager
@@ -122,7 +120,7 @@ class GlyphAppPickerDialog : DialogFragment() {
                 )
             }.distinctBy { it.packageName }.sortedBy { it.label.lowercase() }
 
-            activity.runOnUiThread {
+            mainHandler.post {
                 if (isAdded && !destroyed) {
                     fullList = appList
                     // Re-apply whatever was typed while the list was loading.

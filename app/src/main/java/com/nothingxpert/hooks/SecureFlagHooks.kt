@@ -16,7 +16,7 @@ class SecureFlagHooks : BaseHook() {
         installWindowManagerHooks(lpparam)
         installWindowHooks(lpparam)
         installSurfaceHooks(lpparam)
-        installLayoutParamsHook(lpparam)
+        installLayoutParamsHook()
     }
     
     private fun installWindowManagerHooks(lpparam: XC_LoadPackage.LoadPackageParam) {
@@ -108,7 +108,7 @@ class SecureFlagHooks : BaseHook() {
         }
     }
     
-    private fun installLayoutParamsHook(lpparam: XC_LoadPackage.LoadPackageParam) {
+    private fun installLayoutParamsHook() {
         safeHook("WindowManager.LayoutParams constructor") {
             XposedHelpers.findAndHookConstructor(
                 WindowManager.LayoutParams::class.java,

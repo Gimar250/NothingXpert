@@ -1,6 +1,5 @@
 package com.nothingxpert.ui
 
-import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.widget.TextView
@@ -43,7 +42,6 @@ object GlitchEffect {
                 }
                 if (step >= steps) {
                     textView.text = originalText
-                    textView.setTextColor(textView.textColors) // Restore original colors if changed
                     running.remove(textView)
                     return
                 }

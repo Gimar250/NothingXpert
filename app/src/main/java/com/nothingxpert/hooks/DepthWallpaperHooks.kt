@@ -702,7 +702,7 @@ class DepthWallpaperHooks : BaseHook() {
                 log("$description failed: $t")
                 return
             }
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            mainHandler.postDelayed({
                 hookWithRetry(description, attempts - 1, delayMs, block)
             }, delayMs)
         }

@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
-import androidx.preference.PreferenceManager
 import java.util.Locale
 
 object LocaleHelper {
@@ -34,8 +33,8 @@ object LocaleHelper {
 
     private fun updateResources(context: Context, language: String): Context {
         val locale = when (language) {
-            "en" -> Locale("en")
-            "tr" -> Locale("tr")
+            "en" -> Locale.forLanguageTag("en")
+            "tr" -> Locale.forLanguageTag("tr")
             else -> Resources.getSystem().configuration.locales.get(0)
         }
 

@@ -954,32 +954,6 @@ class GlyphNotificationService : NotificationListenerService() {
         return "CAMERA"
     }
 
-    // NOOP: previously blocked the main thread waiting for a background root shell call,
-    // causing ANRs. The in-flight async refresh will populate essentialPackages when done.
-    private fun waitForEssentialRefreshInFlight(maxWaitMs: Long) {}
-
-    private fun refreshEssentialPackagesSync(timeoutMs: Long = ESSENTIAL_SYNC_REFRESH_TIMEOUT_MS): Boolean {
-        if (!essentialRefreshInFlight.compareAndSet(false, true)) return false
-
-        return try {
-            val res = RootShell.exec(ESSENTIAL_LIST_CMD, timeoutMs = timeoutMs)
-            if (res != null) {
-                essentialPackages = parseEssentialPackages(res.stdout)
-                lastEssentialPackagesRefreshMs = SystemClock.elapsedRealtime()
-                Log.d(TAG, "Essential package cache refreshed (sync): ${essentialPackages.size}")
-                true
-            } else {
-                Log.w(TAG, "Failed to refresh essential package cache (sync)")
-                false
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Essential package refresh error (sync): ${e.message}")
-            false
-        } finally {
-            essentialRefreshInFlight.set(false)
-        }
-    }
-
     private fun isEssentialPackage(packageName: String?): Boolean {
         if (packageName.isNullOrBlank()) return false
 
@@ -1130,7 +1104,7 @@ class GlyphNotificationService : NotificationListenerService() {
 
     /** Opens the glyph session if needed. Returns true when the SDK can be driven. */
     private fun ensureGlyphSession(): Boolean {
-        val gm = glyphManager ?: return false
+        if (glyphManager == null) return false
         if (!isServiceConnected) return false
         if (!isSessionOpen) {
             Log.d(TAG, "Preparing Glyph SDK authorization")

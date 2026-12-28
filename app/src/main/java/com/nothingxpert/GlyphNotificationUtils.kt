@@ -129,9 +129,11 @@ object GlyphNotificationUtils {
         }, 500L)
     }
 
-    fun loadDetectedConversations(prefs: SharedPreferences, packageName: String? = null): List<DetectedConversation> =
-        prefs.getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
+    fun loadDetectedConversations(prefs: SharedPreferences, packageName: String? = null): List<DetectedConversation> {
+        val persisted = prefs.getStringSet(PREF_GLYPH_NOTIF_CONVERSATIONS, emptySet()).orEmpty()
             .mapNotNull { DetectedConversation.fromJson(it) }
+        val inMemory = synchronized(detectedLock) { detectedCache?.values?.toList().orEmpty() }
+        return (persisted + inMemory)
             // Merge entries stored before title normalization ("Group (3 messages)").
             .map { it.copy(title = normalizeTitle(it.title)) }
             .filter { it.title.isNotEmpty() }
@@ -139,4 +141,5 @@ object GlyphNotificationUtils {
             .mapNotNull { (_, entries) -> entries.maxByOrNull { it.lastSeen } }
             .filter { packageName == null || it.packageName == packageName }
             .sortedByDescending { it.lastSeen }
+    }
 }

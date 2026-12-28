@@ -371,11 +371,17 @@ class GlyphNotifSettingsActivity : BaseActivity() {
 
             val label = if (item.isWildcard) {
                 context.getString(R.string.glyph_notif_any_app)
-            } else try {
-                context.packageManager.getApplicationLabel(
-                    context.packageManager.getApplicationInfo(item.packageName, 0)
-                ).toString()
-            } catch (e: Exception) { item.packageName }
+            } else {
+                labelCache.getOrPut(item.packageName) {
+                    try {
+                        context.packageManager.getApplicationLabel(
+                            context.packageManager.getApplicationInfo(item.packageName, 0)
+                        ).toString()
+                    } catch (_: Exception) {
+                        item.packageName
+                    }
+                }
+            }
             holder.appName.text = label
 
             holder.zoneLabels.text = item.zones
@@ -398,9 +404,16 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             if (item.isWildcard) {
                 holder.appIcon.setImageResource(R.drawable.ic_settings_apps)
             } else {
-                try {
-                    holder.appIcon.setImageDrawable(context.packageManager.getApplicationIcon(item.packageName))
-                } catch (e: Exception) {
+                val cachedIcon = iconCache.getOrPut(item.packageName) {
+                    try {
+                        context.packageManager.getApplicationIcon(item.packageName)
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+                if (cachedIcon != null) {
+                    holder.appIcon.setImageDrawable(cachedIcon)
+                } else {
                     holder.appIcon.setImageResource(R.drawable.ic_settings_apps)
                 }
             }
@@ -408,6 +421,9 @@ class GlyphNotifSettingsActivity : BaseActivity() {
             holder.itemView.setOnClickListener { onEdit(item) }
             holder.btnDelete.setOnClickListener { onDelete(item) }
         }
+
+        private val labelCache = HashMap<String, String>()
+        private val iconCache = HashMap<String, android.graphics.drawable.Drawable?>()
 
         private fun zoneSortKey(zone: String): Int = GlyphZoneNames.sortKey(zone, isPhone1)
 

@@ -23,14 +23,17 @@ object RefreshRateController {
 
     fun scheduleRootReapply(value: String?, delaysMs: LongArray): Boolean {
         val normalized = normalize(value)
-        val commands = delaysMs
-            .filter { it > 0L }
-            .joinToString("; ") { delayMs ->
-                val delaySeconds = (delayMs / 1_000L).coerceAtLeast(1L)
-                "( sleep $delaySeconds; ${rootApplyCommand(normalized)}; ${rootClearMinCommand()} ) >/dev/null 2>&1 &"
-            }
-        if (commands.isBlank()) return true
-        val result = RootShell.exec(commands, timeoutMs = 2_500L)
+        val sortedDelays = delaysMs.filter { it > 0L }.sorted()
+        if (sortedDelays.isEmpty()) return true
+        var previousSec = 0L
+        val steps = sortedDelays.joinToString("; ") { delayMs ->
+            val targetSec = (delayMs / 1_000L).coerceAtLeast(previousSec + 1L)
+            val delta = targetSec - previousSec
+            previousSec = targetSec
+            "sleep $delta; ${rootApplyCommand(normalized)}; ${rootClearMinCommand()}"
+        }
+        val command = "( $steps ) </dev/null >/dev/null 2>&1 &"
+        val result = RootShell.exec(command, timeoutMs = 2_500L)
         if (result?.exitCode != 0) {
             Log.w(TAG, "Root refresh-rate retry scheduling failed: $result")
             return false

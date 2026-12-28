@@ -326,25 +326,13 @@ class MainActivity : BaseActivity() {
     private fun restartSystemUI() {
         // The su shell may wait for the root grant prompt: never block the main thread.
         Thread {
-            var error: Exception? = null
-            try {
-                val process = Runtime.getRuntime().exec("su")
-                try {
-                    val os = DataOutputStream(process.outputStream)
-                    os.writeBytes("killall com.android.systemui\n")
-                    os.writeBytes("exit\n")
-                    os.flush()
-                    os.close()
-                    process.waitFor()
-                } finally {
-                    process.destroy()
-                }
-            } catch (e: Exception) {
-                error = e
-            }
+            val res = com.nothingxpert.util.RootShell.exec("killall com.android.systemui", timeoutMs = 10_000L)
+            val failed = res == null || res.exitCode != 0
             runOnUiThread {
-                if (error != null) {
-                    Toast.makeText(this, getString(R.string.toast_systemui_restart_failed, error.message), Toast.LENGTH_SHORT).show()
+                if (isDestroyed || isFinishing) return@runOnUiThread
+                if (failed) {
+                    val detail = res?.let { it.stdout.trim().ifEmpty { "exit ${it.exitCode}" } } ?: "root exec failed"
+                    Toast.makeText(this, getString(R.string.toast_systemui_restart_failed, detail), Toast.LENGTH_SHORT).show()
                     return@runOnUiThread
                 }
                 // Schedule app auto-restart in background, then kill this process

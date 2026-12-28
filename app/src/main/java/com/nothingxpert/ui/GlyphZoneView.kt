@@ -146,7 +146,6 @@ class GlyphZoneView @JvmOverloads constructor(
     private val renderZones = mutableListOf<ZoneRenderData>()
     private val renderTouchZones = mutableListOf<ZoneRenderData>()
     private val segmentToZone = mutableMapOf<String, String>()
-    private val vectorCache = mutableMapOf<Int, VectorPathData>()
     private val bitmapCache = mutableMapOf<Int, Bitmap?>()
     private var bodyPath = Path()
 
@@ -642,6 +641,7 @@ class GlyphZoneView @JvmOverloads constructor(
 
     companion object {
         private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
+        private val vectorCache = mutableMapOf<Int, VectorPathData>()
 
         private const val PHONE_1_DESIGN_WIDTH = 179f
         private const val PHONE_1_DESIGN_HEIGHT = 375f
