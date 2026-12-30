@@ -6,6 +6,7 @@ import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
+import java.lang.ref.WeakReference
 
 class NotificationHooks : BaseHook() {
     override val tag = "Notification"
@@ -15,10 +16,74 @@ class NotificationHooks : BaseHook() {
             SYSTEMUI_PKG -> {
                 // Always install the hook - check preference inside the hook callback
                 installUndismissableNotificationsHook(lpparam.classLoader)
+                installEssentialSuggestionHook(lpparam.classLoader)
             }
             "android" -> {
                 // System server: notification sound/vibration behavior
                 installUnobtrusiveNotificationsHook(lpparam)
+            }
+        }
+    }
+
+    private fun installEssentialSuggestionHook(classLoader: ClassLoader) {
+        safeHook("NTEssentialNotificationSuggestionManager") {
+            val managerClass = XposedHelpers.findClassIfExists(
+                ESSENTIAL_SUGGESTION_MANAGER_CLASS,
+                classLoader
+            )
+            if (managerClass == null) {
+                log("NTEssentialNotificationSuggestionManager not found; essential suggestion toggle disabled")
+                return@safeHook
+            }
+
+            XposedBridge.hookAllConstructors(
+                managerClass,
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        suggestionManagerRef = WeakReference(param.thisObject)
+                    }
+                }
+            )
+
+            XposedBridge.hookAllMethods(
+                managerClass,
+                "isEssentialSuggestionNotification",
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (suggestionManagerRef?.get() == null) {
+                            suggestionManagerRef = WeakReference(param.thisObject)
+                        }
+                        if (isEssentialSuggestionsDisabled()) {
+                            param.result = false
+                        }
+                    }
+                }
+            )
+
+            val skipWhenDisabledMethods = listOf(
+                "processNewNotification",
+                "onNotificationPosted",
+                "onNotificationRemoved",
+                "onNotificationTap",
+                "onNotificationReply",
+                "onNotificationRankingUpdate",
+                "updatePickupSuggestionRule"
+            )
+            for (methodName in skipWhenDisabledMethods) {
+                XposedBridge.hookAllMethods(
+                    managerClass,
+                    methodName,
+                    object : XC_MethodHook() {
+                        override fun beforeHookedMethod(param: MethodHookParam) {
+                            if (suggestionManagerRef?.get() == null) {
+                                suggestionManagerRef = WeakReference(param.thisObject)
+                            }
+                            if (isEssentialSuggestionsDisabled()) {
+                                param.result = null
+                            }
+                        }
+                    }
+                )
             }
         }
     }
@@ -117,11 +182,38 @@ class NotificationHooks : BaseHook() {
     }
 
     companion object {
+        const val PREF_DISABLE_ESSENTIAL_SUGGESTIONS = "pref_disable_essential_suggestions"
+        private const val ESSENTIAL_SUGGESTION_MANAGER_CLASS =
+            "com.nothing.systemui.statusbar.notification.NTEssentialNotificationSuggestionManager"
         private const val PREF_UNOBTRUSIVE_SCREEN_ON = "pref_unobtrusive_notifs_screen_on"
         @Volatile private var remotePrefsInitAttempted: Boolean = false
 
         // Snapshot of the undismissable packages set. Avoids hitting the synchronized
         // pref cache on every notification event. Cleared by HookEntry on pref change.
         @Volatile var undismissableSnapshot: Set<String>? = null
+
+        @Volatile private var suggestionManagerRef: WeakReference<Any>? = null
+        @Volatile private var disableEssentialSuggestionsSnapshot: Boolean? = null
+
+        private fun isEssentialSuggestionsDisabled(): Boolean {
+            return disableEssentialSuggestionsSnapshot
+                ?: getPreferenceBoolean(PREF_DISABLE_ESSENTIAL_SUGGESTIONS, false)
+                    .also { disableEssentialSuggestionsSnapshot = it }
+        }
+
+        fun onEssentialSuggestionsPrefChanged() {
+            val disabled = getPreferenceBoolean(PREF_DISABLE_ESSENTIAL_SUGGESTIONS, false)
+            disableEssentialSuggestionsSnapshot = disabled
+            val manager = suggestionManagerRef?.get() ?: return
+            try {
+                if (disabled) {
+                    XposedHelpers.callMethod(manager, "dispatchRebuildList")
+                } else {
+                    XposedHelpers.callMethod(manager, "updatePickupSuggestionRule")
+                }
+            } catch (t: Throwable) {
+                XposedBridge.log("NothingXpert/Notification: Failed to refresh essential suggestions: $t")
+            }
+        }
     }
 }

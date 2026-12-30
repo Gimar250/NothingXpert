@@ -174,6 +174,9 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
         if (key == null || key == "pref_undismissable_packages") {
             NotificationHooks.undismissableSnapshot = null
         }
+        if (key == null || key == NotificationHooks.PREF_DISABLE_ESSENTIAL_SUGGESTIONS) {
+            NotificationHooks.onEssentialSuggestionsPrefChanged()
+        }
         if (key == DepthWallpaperHooks.PREF_DEPTH_ENABLED ||
             key == DepthWallpaperHooks.PREF_DEPTH_IMAGE ||
             key == DepthWallpaperHooks.PREF_DEPTH_OPACITY) {

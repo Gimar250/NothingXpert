@@ -31,6 +31,14 @@
             android:title="@string/pref_unobtrusive_notifs_screen_on_title"
             app:iconSpaceReserved="false" />
 
+        <com.nothingxpert.ui.preferences.MaterialSwitchPreference
+            android:defaultValue="false"
+            android:key="pref_disable_essential_suggestions"
+            android:summaryOff="@string/pref_disable_essential_suggestions_summary"
+            android:summaryOn="@string/pref_disable_essential_suggestions_summary"
+            android:title="@string/pref_disable_essential_suggestions_title"
+            app:iconSpaceReserved="false" />
+
     </com.nothingxpert.ui.preferences.MaterialPreferenceCategory>
 
 </PreferenceScreen>

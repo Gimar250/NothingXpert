@@ -60,6 +60,8 @@
     <string name="pref_category_notifications">Bildirimler</string>
     <string name="pref_unobtrusive_notifs_screen_on_title">Ekran açıkken sessiz bildirim</string>
     <string name="pref_unobtrusive_notifs_screen_on_summary">Ekran açık ve kilitli değilken bildirim sesi ve titreşimini kapat</string>
+    <string name="pref_disable_essential_suggestions_title">Essential bildirim önerilerini kapat</string>
+    <string name="pref_disable_essential_suggestions_summary">Nothing OS\'un bildirimleri Essential olarak ayarlamayı önermesini engelle</string>
 
 
     <!-- Undismissable Notifications -->
