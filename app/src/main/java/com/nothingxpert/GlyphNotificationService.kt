@@ -135,8 +135,8 @@ class GlyphNotificationService : NotificationListenerService() {
     @Volatile private var animationRunnable: Runnable? = null
     private val destroyed = AtomicBoolean(false)
 
-    // The glyph service drops the session when the screen turns on; reopen it on
-    // the next refresh so active notifications can light again.
+    // The glyph service may drop the session when the screen turns on; reset and
+    // reopen it on the next refresh so active notifications can light again.
     @Volatile private var reopenSessionOnNextRefresh = false
 
     // Track active Essential notification keys separately.
@@ -485,15 +485,41 @@ class GlyphNotificationService : NotificationListenerService() {
         try {
             if (isSessionOpen) {
                 glyphManager?.closeSession()
-                isSessionOpen = false
                 Log.d(TAG, "Glyph session closed")
             }
         } catch (e: GlyphException) {
             Log.e(TAG, "Failed to close glyph session: ${e.message}")
         } finally {
+            isSessionOpen = false
             // Do not keep Ketchum debug mode enabled while idle.
             disableDebugModeAsync()
         }
+    }
+
+    /**
+     * Drops the local session state after the glyph service may have closed the
+     * session itself (e.g. screen state changes). Tries to turn off and close the
+     * session first so a stale frame cannot stay lit when the service did not
+     * actually drop it.
+     */
+    private fun resetGlyphSession() {
+        stopGlyphAnimation()
+        val gm = glyphManager
+        if (gm != null && isSessionOpen) {
+            try {
+                gm.turnOff()
+                Log.d(TAG, "Glyphs turned off (session reset)")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to turn off glyphs during session reset: ${e.message}")
+            }
+            try {
+                gm.closeSession()
+                Log.d(TAG, "Glyph session closed (session reset)")
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to close glyph session during reset: ${e.message}")
+            }
+        }
+        isSessionOpen = false
     }
 
     // ════════════════════════════════════════
@@ -666,7 +692,7 @@ class GlyphNotificationService : NotificationListenerService() {
     private fun refreshGlyphsBlocking() {
         if (reopenSessionOnNextRefresh) {
             reopenSessionOnNextRefresh = false
-            isSessionOpen = false
+            resetGlyphSession()
         }
         // Skip expensive Essential notification sync when only showing a picker preview
         // with no real notifications tracked — avoids blocking root calls for a UI-only action.
