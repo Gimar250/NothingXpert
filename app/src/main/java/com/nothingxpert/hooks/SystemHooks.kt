@@ -49,9 +49,8 @@ class SystemHooks : BaseHook() {
         installBouncerVisibilityHook(lpparam)
         installBouncerTransitionHook(lpparam)
         
-        if (getPreferenceBoolean("pref_status_bar_double_tap_sleep", false)) {
-            installStatusBarDoubleTapHook(lpparam)
-        }
+        // Always install; the gesture callback checks the preference live.
+        installStatusBarDoubleTapHook(lpparam)
     }
     
     private fun initializeShakeTorch(context: Context) {

@@ -26,7 +26,25 @@ class KeyguardHooks : BaseHook() {
             installDozeBlocker(lpparam)
             installTouchBlocker(lpparam)
         }
+        installWakefulnessHook(lpparam)
         installTapToWakeRemap(lpparam)
+    }
+
+    private fun installWakefulnessHook(lpparam: XC_LoadPackage.LoadPackageParam) {
+        safeHook("WakefulnessLifecycle.dispatchStartedGoingToSleep") {
+            XposedHelpers.findAndHookMethod(
+                "com.android.systemui.keyguard.WakefulnessLifecycle",
+                lpparam.classLoader,
+                "dispatchStartedGoingToSleep",
+                Int::class.javaPrimitiveType,
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        lastScreenOffTs = SystemClock.uptimeMillis()
+                        lastWakeTapTs = 0L
+                    }
+                }
+            )
+        }
     }
     
     private fun installDoubleTapSleep(lpparam: XC_LoadPackage.LoadPackageParam) {

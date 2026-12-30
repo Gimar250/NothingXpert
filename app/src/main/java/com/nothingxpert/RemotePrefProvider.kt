@@ -19,21 +19,16 @@ class RemotePrefProvider : RemotePreferenceProvider(
         val appPackage = ctx.packageName
         val caller = callingPackage
         if (caller != null) {
-            return when (caller) {
-                appPackage -> true
-                SYSTEMUI_PACKAGE, SYSTEM_SERVER_PACKAGE, LAUNCHER_PACKAGE, GBOARD_PACKAGE -> !write
-                else -> false
-            }
+            if (caller == appPackage) return true
+            // Hooked target apps read preferences through RemotePreferences; only
+            // the module process may write them.
+            return !write
         }
 
         val callingUid = Binder.getCallingUid()
         val packages = ctx.packageManager.getPackagesForUid(callingUid).orEmpty().toSet()
         if (packages.contains(appPackage)) return true
-        if (write) return false
-        return packages.contains(SYSTEMUI_PACKAGE) ||
-            packages.contains(SYSTEM_SERVER_PACKAGE) ||
-            packages.contains(LAUNCHER_PACKAGE) ||
-            packages.contains(GBOARD_PACKAGE)
+        return !write
     }
 
     @Throws(FileNotFoundException::class)

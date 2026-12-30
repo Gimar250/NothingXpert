@@ -130,6 +130,8 @@ class GlyphZonePickerDialog : DialogFragment() {
             normalized.add("STRIP_RIGHT")
         }
         if (normalized.remove("CURVE")) {
+            // Legacy CURVE covered channels C2-C6, where C2 is STRIP_LEFT.
+            normalized.add("STRIP_LEFT")
             normalized.add("CURVE_LEFT")
             normalized.add("CURVE_BOTTOM_LEFT")
             normalized.add("CURVE_BOTTOM_RIGHT")

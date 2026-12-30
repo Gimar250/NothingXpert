@@ -2,14 +2,17 @@ package com.nothingxpert.hooks
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
@@ -38,11 +41,42 @@ class AppLockHooks : BaseHook() {
                     }
                     override fun afterHookedMethod(param: MethodHookParam) {
                         val activity = param.args[0] as Activity
+                        ensureScreenOffReceiver(activity.applicationContext)
                         if (isAppLocked(activity.packageName)) {
                             if (!isAppUnlocked(activity.packageName)) {
                                 showLockOverlay(activity)
                             }
                         }
+                    }
+                }
+            )
+        }
+
+        safeHook("Activity.onResume") {
+            XposedHelpers.findAndHookMethod(
+                Activity::class.java,
+                "onResume",
+                object : XC_MethodHook() {
+                    override fun afterHookedMethod(param: MethodHookParam) {
+                        val activity = param.thisObject as? Activity ?: return
+                        ensureScreenOffReceiver(activity.applicationContext)
+                        if (activity.isFinishing) return
+                        if (isAppLocked(activity.packageName) && !isAppUnlocked(activity.packageName)) {
+                            showLockOverlay(activity)
+                        }
+                    }
+                }
+            )
+        }
+
+        safeHook("Activity.onDestroy") {
+            XposedHelpers.findAndHookMethod(
+                Activity::class.java,
+                "onDestroy",
+                object : XC_MethodHook() {
+                    override fun beforeHookedMethod(param: MethodHookParam) {
+                        val activity = param.thisObject as? Activity ?: return
+                        cleanupActivity(activity)
                     }
                 }
             )
@@ -114,6 +148,7 @@ class AppLockHooks : BaseHook() {
     }
     
     private fun showLockOverlay(activity: Activity) {
+        if (activity.isFinishing) return
         if (activeOverlays.containsKey(activity.hashCode())) {
             activity.window.decorView.post { maybeStartCredentialPrompt(activity) }
             return
@@ -146,14 +181,14 @@ class AppLockHooks : BaseHook() {
     }
 
     private fun maybeStartCredentialPrompt(activity: Activity) {
+        if (activity.isFinishing) return
         val key = activity.hashCode()
         if (!authInProgress.add(key)) return
         log("Starting credential prompt for ${activity.packageName}")
 
         val km = activity.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
         if (km == null) {
-            log("KeyguardManager is null for ${activity.packageName}")
-            authInProgress.remove(key)
+            abortLockedActivity(activity, "KeyguardManager is null for ${activity.packageName}")
             return
         }
 
@@ -175,8 +210,10 @@ class AppLockHooks : BaseHook() {
         }
 
         if (promptIntent == null) {
-            authInProgress.remove(key)
-            log("createConfirmDeviceCredentialIntent returned null for ${activity.packageName}")
+            abortLockedActivity(
+                activity,
+                "createConfirmDeviceCredentialIntent returned null for ${activity.packageName}"
+            )
             return
         }
 
@@ -184,8 +221,45 @@ class AppLockHooks : BaseHook() {
             activity.startActivityForResult(promptIntent, APP_LOCK_REQUEST_CODE)
             log("Credential prompt launched for ${activity.packageName}")
         } catch (t: Throwable) {
-            authInProgress.remove(key)
-            log("Failed to start credential prompt: $t")
+            abortLockedActivity(activity, "Failed to start credential prompt: $t")
+        }
+    }
+
+    private fun abortLockedActivity(activity: Activity, reason: String) {
+        log(reason)
+        authInProgress.remove(activity.hashCode())
+        removeOverlay(activity)
+        try {
+            activity.finish()
+        } catch (_: Throwable) {}
+    }
+
+    private fun ensureScreenOffReceiver(context: Context) {
+        if (screenOffReceiverRegistered) return
+        synchronized(receiverLock) {
+            if (screenOffReceiverRegistered) return
+            try {
+                val appContext = context.applicationContext
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(context: Context?, intent: Intent?) {
+                        if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                            unlockedPackages.clear()
+                        }
+                    }
+                }
+                ContextCompat.registerReceiver(
+                    appContext,
+                    receiver,
+                    IntentFilter(Intent.ACTION_SCREEN_OFF),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                screenOffReceiver = receiver
+                screenOffReceiverContext = appContext
+                screenOffReceiverRegistered = true
+                log("Screen-off receiver registered in ${appContext.packageName}")
+            } catch (t: Throwable) {
+                log("Failed to register screen-off receiver: $t")
+            }
         }
     }
 
@@ -205,6 +279,9 @@ class AppLockHooks : BaseHook() {
     companion object {
         private const val APP_LOCK_REQUEST_CODE = 0x4C4B
         @Volatile var screenOffReceiverRegistered = false
+        private val receiverLock = Any()
+        private var screenOffReceiver: BroadcastReceiver? = null
+        private var screenOffReceiverContext: Context? = null
         private val activeOverlays = mutableMapOf<Int, FrameLayout>()
         private val authInProgress = mutableSetOf<Int>()
 

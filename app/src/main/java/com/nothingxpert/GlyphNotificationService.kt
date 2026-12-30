@@ -249,11 +249,7 @@ class GlyphNotificationService : NotificationListenerService() {
         when (key) {
             GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_MAPPINGS -> {
                 invalidateMappingsCache()
-                synchronized(activeNotifications) {
-                    activeNotifications.clear()
-                    activeEssentialNotifications.clear()
-                }
-                refreshGlyphs()
+                refreshGlyphsForMappingChange()
             }
             GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_ENABLED -> {
                 if (!prefs.getBoolean(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_ENABLED, false)) {
@@ -264,7 +260,67 @@ class GlyphNotificationService : NotificationListenerService() {
                     refreshGlyphs()
                 }
             }
+            GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_INTENSITY,
+            GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_SCREEN_ON,
+            GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_RELIGHT_ON_SCREEN_OFF -> {
+                refreshGlyphs()
+            }
         }
+    }
+
+    private fun refreshGlyphsForMappingChange() {
+        if (destroyed.get()) return
+        try {
+            glyphExecutor.execute {
+                if (destroyed.get()) return@execute
+                recomputeTrackedNotificationsFromSystem()
+                refreshGlyphsBlocking()
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+        }
+    }
+
+    private fun recomputeTrackedNotificationsFromSystem() {
+        val sbns = try {
+            super.getActiveNotifications()
+        } catch (_: Exception) {
+            null
+        } ?: return
+
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val screenOn = pm?.isInteractive == true
+        val keepWithScreenOn =
+            prefs.getBoolean(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_SCREEN_ON, false)
+        val respectDnd =
+            prefs.getBoolean(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_RESPECT_DND, false)
+
+        val newCustom = LinkedHashMap<String, ActiveLighting>()
+        val newEssential = linkedSetOf<String>()
+
+        for (sbn in sbns.sortedBy { it.postTime }) {
+            val key = sbn.key ?: continue
+            val resolved = resolveRuleForNotification(sbn) ?: continue
+            val mappedPackage = resolved.first.packageName
+            if (isEssentialPackage(mappedPackage)) {
+                newEssential.add(key)
+                continue
+            }
+            if (screenOn && !keepWithScreenOn) continue
+            if (respectDnd && (isDndActive() || isSilentNotification(sbn))) continue
+            newCustom.remove(key)
+            newCustom[key] = ActiveLighting(resolved.second, resolved.first.animation)
+        }
+
+        synchronized(activeNotifications) {
+            activeNotifications.clear()
+            activeNotifications.putAll(newCustom)
+            activeEssentialNotifications.clear()
+            activeEssentialNotifications.addAll(newEssential)
+        }
+        Log.d(
+            TAG,
+            "Recomputed tracked notifications after mapping change: custom=${newCustom.keys} essential=$newEssential"
+        )
     }
 
     override fun onCreate() {
@@ -611,7 +667,13 @@ class GlyphNotificationService : NotificationListenerService() {
         }
 
         if (isScreenOn && !prefs.getBoolean(GlyphNotifSettingsActivity.PREF_GLYPH_NOTIF_SCREEN_ON, false)) {
-            Log.d(TAG, "Skip notification while screen on: host=${sbn.packageName} key=${sbn.key}")
+            val removed = synchronized(activeNotifications) {
+                val hadCustom = activeNotifications.remove(key) != null
+                val hadEssential = activeEssentialNotifications.remove(key)
+                hadCustom || hadEssential
+            }
+            if (removed) refreshGlyphs()
+            Log.d(TAG, "Skip notification while screen on: host=${sbn.packageName} key=$key")
             return
         }
 
@@ -690,6 +752,7 @@ class GlyphNotificationService : NotificationListenerService() {
     }
 
     private fun refreshGlyphsBlocking() {
+        if (destroyed.get()) return
         if (reopenSessionOnNextRefresh) {
             reopenSessionOnNextRefresh = false
             resetGlyphSession()
@@ -1147,6 +1210,7 @@ class GlyphNotificationService : NotificationListenerService() {
     /** Applies [zones] once (empty turns the glyphs off), keeping the session open. */
     private fun applyZones(zones: Set<String>, intensity: String = GlyphIntensity.AUTO) {
         val gm = glyphManager
+        val brightness = brightnessFor(intensity)
 
         if (gm != null && ensureGlyphSession()) {
             try {
@@ -1155,7 +1219,6 @@ class GlyphNotificationService : NotificationListenerService() {
                     val isPhone1Channels = resolvePhone1ChannelMode()
                     // The Nothing service expects one brightness value per channel,
                     // indexed by channel id (0 = off, up to 4095).
-                    val brightness = brightnessFor(intensity)
                     for (zone in zones) {
                         for (channel in channelsForZone(zone, isPhone1Channels)) {
                             builder.buildChannel(channel, brightness)
@@ -1183,7 +1246,7 @@ class GlyphNotificationService : NotificationListenerService() {
                     Log.d(TAG, "No Phone(1) zones resolved from $zones; skipping sysfs write")
                     return
                 }
-                SysfsGlyphController.activateZones(zoneFlags)
+                SysfsGlyphController.activateZones(zoneFlags, brightness)
                 sysfsFallbackActive = true
                 Log.d(TAG, "Glyphs activated via sysfs for zones: $zones")
                 return

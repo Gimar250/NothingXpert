@@ -11,8 +11,9 @@ class SecureFlagHooks : BaseHook() {
     override val tag = "SecureFlag"
     
     override fun install(lpparam: XC_LoadPackage.LoadPackageParam) {
-        if (!isAllowSecureScreenshots()) return
-        
+        // Install unconditionally and read a cached flag in each callback so the
+        // toggle works live without querying ContentProvider under system_server locks
+        // (e.g. SurfaceControl.Builder.setSecure called while holding ProcLock/WM lock).
         installWindowManagerHooks(lpparam)
         installWindowHooks(lpparam)
         installSurfaceHooks(lpparam)
@@ -46,6 +47,7 @@ class SecureFlagHooks : BaseHook() {
                 Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!isAllowSecureScreenshots()) return
                         var flags = param.args.getOrNull(0) as? Int ?: return
                         if (flags and WindowManager.LayoutParams.FLAG_SECURE != 0) {
                             flags = flags and WindowManager.LayoutParams.FLAG_SECURE.inv()
@@ -65,6 +67,7 @@ class SecureFlagHooks : BaseHook() {
                 Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!isAllowSecureScreenshots()) return
                         var flags = param.args.getOrNull(0) as? Int ?: return
                         val mask = param.args.getOrNull(1) as? Int ?: return
                         if (mask and WindowManager.LayoutParams.FLAG_SECURE != 0 &&
@@ -87,6 +90,7 @@ class SecureFlagHooks : BaseHook() {
                 Boolean::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!isAllowSecureScreenshots()) return
                         param.args[0] = false
                     }
                 }
@@ -101,6 +105,7 @@ class SecureFlagHooks : BaseHook() {
                 Boolean::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!isAllowSecureScreenshots()) return
                         param.args[0] = false
                     }
                 }
@@ -122,6 +127,7 @@ class SecureFlagHooks : BaseHook() {
                 Int::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
+                        if (!isAllowSecureScreenshots()) return
                         val lp = param.thisObject as? WindowManager.LayoutParams ?: return
                         stripSecure(lp)
                     }
@@ -143,6 +149,7 @@ class SecureFlagHooks : BaseHook() {
                 *sig,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
+                        if (!isAllowSecureScreenshots()) return
                         val lpIndex = param.args.indexOfFirst { it is WindowManager.LayoutParams }
                         if (lpIndex >= 0) {
                             val lp = param.args[lpIndex] as WindowManager.LayoutParams
@@ -161,9 +168,14 @@ class SecureFlagHooks : BaseHook() {
         }
     }
     
-    private fun isAllowSecureScreenshots() = getPreferenceBoolean(PREF_ALLOW_SECURE, false)
+    private fun isAllowSecureScreenshots() = cachedAllowSecure
     
     companion object {
-        private const val PREF_ALLOW_SECURE = "pref_allow_secure_screenshot"
+        const val PREF_ALLOW_SECURE = "pref_allow_secure_screenshot"
+        @Volatile private var cachedAllowSecure = false
+
+        fun refreshFromPrefs() {
+            cachedAllowSecure = getPreferenceBoolean(PREF_ALLOW_SECURE, false)
+        }
     }
 }

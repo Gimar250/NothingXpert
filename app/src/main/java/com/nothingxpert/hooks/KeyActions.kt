@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.nothingxpert.HookEntry
 import java.io.File
 
@@ -34,6 +35,7 @@ object KeyActions {
     private val cacheFile = File("/data/system/nothingxpert_key_actions")
 
     @Volatile private var registered = false
+    private val registerLock = Any()
 
     @Volatile var volumeUp = ACTION_DEFAULT
     @Volatile var volumeDown = ACTION_DEFAULT
@@ -49,17 +51,27 @@ object KeyActions {
     /** Registers the receiver for preference updates sent by the settings app. */
     fun registerReceiver(context: Context?) {
         if (registered || context == null) return
-        try {
-            val filter = IntentFilter(HookEntry.ACTION_KEY_ACTIONS_CHANGED)
-            // Signature permission: only this module (same signing key) may push remaps.
-            context.registerReceiver(object : BroadcastReceiver() {
-                override fun onReceive(context: Context?, intent: Intent?) {
-                    if (intent != null) updateFrom(intent)
-                }
-            }, filter, "com.nothingxpert.permission.APP_LOCK", null)
-            registered = true
-        } catch (t: Throwable) {
-            android.util.Log.e("NothingXpert/KeyActions", "registerReceiver failed", t)
+        synchronized(registerLock) {
+            if (registered) return
+            try {
+                val filter = IntentFilter(HookEntry.ACTION_KEY_ACTIONS_CHANGED)
+                // Signature permission: only this module (same signing key) may push remaps.
+                ContextCompat.registerReceiver(
+                    context,
+                    object : BroadcastReceiver() {
+                        override fun onReceive(context: Context?, intent: Intent?) {
+                            if (intent != null) updateFrom(intent)
+                        }
+                    },
+                    filter,
+                    "com.nothingxpert.permission.APP_LOCK",
+                    null,
+                    ContextCompat.RECEIVER_EXPORTED
+                )
+                registered = true
+            } catch (t: Throwable) {
+                android.util.Log.e("NothingXpert/KeyActions", "registerReceiver failed", t)
+            }
         }
     }
 
@@ -90,7 +102,13 @@ object KeyActions {
 
     private fun save() {
         try {
-            cacheFile.writeText(keys.joinToString("\n") { "$it=${valueOf(it)}" } + "\n")
+            val content = keys.joinToString("\n") { "$it=${valueOf(it)}" } + "\n"
+            val tmpFile = File(cacheFile.parentFile, "${cacheFile.name}.tmp")
+            tmpFile.writeText(content)
+            if (!tmpFile.renameTo(cacheFile)) {
+                cacheFile.writeText(content)
+                tmpFile.delete()
+            }
         } catch (_: Throwable) {
         }
     }

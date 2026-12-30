@@ -110,6 +110,7 @@ class VolumeHooks : BaseHook() {
                         val ctx = getSystemContext() ?: return
                         val pm = ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
                         runnableContext = ctx
+                        KeyActions.registerReceiver(ctx)
                         if (handleVolumeForTracks(event, pm, ctx)) {
                             log("InputManagerCallback consumed")
                             param.result = 0

@@ -72,30 +72,30 @@ class FloatingWindowHooks : BaseHook() {
         }
 
         try {
-            createFloatingWindow(ctx)
-            log("Floating window created successfully")
-        } catch (t: Throwable) {
-            // Only roll back if the view was never actually added
-            if (floatingView == null) {
+            if (createFloatingWindow(ctx)) {
+                log("Floating window created successfully")
+            } else {
+                rollbackFloatingWindowState()
                 floatingViewCreated.set(false)
+                log("Failed to create floating window")
             }
+        } catch (t: Throwable) {
+            rollbackFloatingWindowState()
+            floatingViewCreated.set(false)
             log("Failed to create floating window: $t")
         }
     }
     
     @SuppressLint("ClickableViewAccessibility")
-    private fun createFloatingWindow(context: Context) {
+    private fun createFloatingWindow(context: Context): Boolean {
         // Hard guard: if a view is already attached, tear it down first
         floatingView?.let { existing ->
             try { windowManager?.removeView(existing) } catch (_: Throwable) {}
             floatingView = null
         }
 
-        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
+        val wm = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
 
-        // Track the active instance so screen on/off receiver can pause/resume without creating new objects.
-        updaterInstance = this
-        
         // Load Nothing font - try multiple approaches
         val nothingFont = loadNothingFont(context)
         currentFont = nothingFont
@@ -116,12 +116,7 @@ class FloatingWindowHooks : BaseHook() {
         
         // Create text views for stats
         val textColor = Color.WHITE
-        val fontSize = getPreferenceString(PREF_FLOATING_WINDOW_SIZE, "small")
-        val textSize = when (fontSize) {
-            "large" -> 14f
-            "medium" -> 12f
-            else -> 10f
-        }
+        val textSize = fontSizeForPref()
         
         cpuTextView = createStatsTextView(context, textColor, textSize)
         gpuTextView = createStatsTextView(context, textColor, textSize)
@@ -242,19 +237,21 @@ class FloatingWindowHooks : BaseHook() {
             }
         }
         
-        windowManager = wm
-        floatingView = container
-        windowLayoutParams = layoutParams
-        
         try {
             wm.addView(container, layoutParams)
         } catch (t: Throwable) {
             log("Failed to add floating view: $t")
-            return
+            rollbackFloatingWindowState()
+            return false
         }
+
+        windowManager = wm
+        floatingView = container
+        windowLayoutParams = layoutParams
         
-        // Start update loop
+        // Start update loop (also records updaterInstance)
         startStatsUpdater()
+        return true
     }
     
     private fun createStatsTextView(context: Context, color: Int, size: Float): TextView {
@@ -1028,24 +1025,71 @@ class FloatingWindowHooks : BaseHook() {
                 val enabled = BaseHook.getPreferenceBoolean(PREF_FLOATING_WINDOW_ENABLED, false)
                 if (!enabled) {
                     toggleFloatingWindow()
-                } else if (floatingViewCreated.compareAndSet(false, true)) {
+                    return@post
+                }
+                if (floatingViewCreated.get()) {
+                    applyFontSizeToViews()
+                    return@post
+                }
+                if (floatingViewCreated.compareAndSet(false, true)) {
                     val ctx = systemUiContext ?: run {
                         floatingViewCreated.set(false)
                         return@post
                     }
                     try {
                         val instance = updaterInstance ?: FloatingWindowHooks()
-                        instance.createFloatingWindow(ctx)
-                        if (updaterInstance == null) {
-                            updaterInstance = instance
-                        }
-                    } catch (t: Throwable) {
-                        if (floatingView == null) {
+                        if (!instance.createFloatingWindow(ctx)) {
+                            rollbackFloatingWindowState()
                             floatingViewCreated.set(false)
                         }
+                    } catch (t: Throwable) {
+                        rollbackFloatingWindowState()
+                        floatingViewCreated.set(false)
                     }
                 }
             }
+        }
+
+        private fun fontSizeForPref(): Float =
+            when (BaseHook.getPreferenceString(PREF_FLOATING_WINDOW_SIZE, "small")) {
+                "large" -> 14f
+                "medium" -> 12f
+                else -> 10f
+            }
+
+        private fun applyFontSizeToViews() {
+            val size = fontSizeForPref()
+            listOfNotNull(
+                cpuTextView, gpuTextView, ramTextView, tempTextView,
+                detailTextView1, detailTextView2, detailTextView3, detailTextView4,
+                detailTextView5, detailTextView6, detailTextView7, detailTextView8
+            ).forEach { it.textSize = size }
+        }
+
+        private fun clearTextViewReferences() {
+            cpuTextView = null
+            gpuTextView = null
+            ramTextView = null
+            tempTextView = null
+            detailTextView1 = null
+            detailTextView2 = null
+            detailTextView3 = null
+            detailTextView4 = null
+            detailTextView5 = null
+            detailTextView6 = null
+            detailTextView7 = null
+            detailTextView8 = null
+        }
+
+        private fun rollbackFloatingWindowState() {
+            try {
+                floatingView?.let { windowManager?.removeView(it) }
+            } catch (_: Throwable) {}
+            floatingView = null
+            clearTextViewReferences()
+            windowManager = null
+            windowLayoutParams = null
+            updaterInstance = null
         }
 
         private fun ensureScreenReceiver() {

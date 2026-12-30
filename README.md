@@ -24,6 +24,10 @@ A small LSPosed/Xposed module that adds useful features to your Nothing Phone wi
 
 * LSPosed (or Vector on APatch / KernelSU with Zygisk)
 
+**Module scope**
+
+App Lock and "Allow secure screenshots" run inside the selected apps. Add every app you want to lock or allow screenshots in to the module's scope in LSPosed or Vector (and keep SystemUI, Nothing Launcher and Gboard scoped for their features). The module cannot inject itself into apps that are not in scope.
+
 **Useful links:**
 * Telegram Channel: https://t.me/NothingXpertC
 * Telegram Group: https://t.me/NothingXpert

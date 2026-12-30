@@ -22,9 +22,9 @@ class PowerButtonHooks : BaseHook() {
                 Long::class.javaPrimitiveType,
                 object : XC_MethodHook() {
                     override fun beforeHookedMethod(param: MethodHookParam) {
-                        val action = KeyActions.powerHold
                         val context = XposedHelpers.getObjectField(param.thisObject, "mContext") as? Context
                         KeyActions.registerReceiver(context)
+                        val action = KeyActions.powerHold
                         if (action == KeyActions.ACTION_DEFAULT) return
                         val ok = executePowerAction(action, param.thisObject, context)
                         log("power hold action=$action ok=$ok")

@@ -46,17 +46,12 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
         // Store SystemUI classloader for tap position methods
         if (pkg == SYSTEMUI_PKG) {
             KeyguardHooks.systemUiClassLoader = lpparam.classLoader
-            initializeXPrefs(
-                lpparam,
-                "com.android.systemui.SystemUIApplication"
-            )
         }
 
-        if (pkg == LauncherHooks.NOTHING_LAUNCHER_PKG) {
-            initializeXPrefs(
-                lpparam,
-                "com.nothing.launcher.NTLauncherApplication"
-            )
+        // Initialize XPrefs early in every hooked app process (not system_server,
+        // which initializes it through NotificationHooks and adds the listener at systemReady).
+        if (pkg != "android") {
+            initializeXPrefs(lpparam)
         }
 
         // Install all hooks
@@ -87,9 +82,11 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
                         registerImeToggleReceiver()
+                        KeyActions.registerReceiver(BaseHook.getSystemContext())
                         if (XPrefs.prefs != null) {
                             XPrefs.addOnPreferenceUpdateListener(this@HookEntry)
                             XPrefs.registerPreferenceChangeListener()
+                            SecureFlagHooks.refreshFromPrefs()
                         }
                     }
                 }
@@ -99,38 +96,40 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
         }
     }
     
-    private fun initializeXPrefs(
-        lpparam: XC_LoadPackage.LoadPackageParam,
-        applicationClassName: String
-    ) {
+    private fun initializeXPrefs(lpparam: XC_LoadPackage.LoadPackageParam) {
         try {
             XposedHelpers.findAndHookMethod(
-                applicationClassName,
-                lpparam.classLoader,
-                "onCreate",
+                android.app.Instrumentation::class.java,
+                "callApplicationOnCreate",
+                android.app.Application::class.java,
                 object : XC_MethodHook() {
                     override fun afterHookedMethod(param: MethodHookParam) {
-                        val context = param.thisObject as? Context ?: return
-                        try {
-                            XPrefs.init(context.applicationContext)
-                            XPrefs.addOnPreferenceUpdateListener(this@HookEntry)
-                            XPrefs.registerPreferenceChangeListener()
-                            BaseHook.useRemotePrefs = true
-                            runCatching {
-                                Log.i(
-                                    "NothingXpert",
-                                    "XPrefs initialized in ${lpparam.packageName} via $applicationClassName"
-                                )
-                            }
-                        } catch (t: Throwable) {
-                            XposedBridge.log("NothingXpert: Failed to initialize XPrefs: $t")
-                            BaseHook.useRemotePrefs = false
-                            runCatching {
-                                Log.e(
-                                    "NothingXpert",
-                                    "Failed to initialize XPrefs in ${lpparam.packageName}",
-                                    t
-                                )
+                        val app = param.args.getOrNull(0) as? Context ?: return
+                        synchronized(prefsInitLock) {
+                            if (xPrefsInitializedInProcess) return
+                            try {
+                                XPrefs.init(app.applicationContext)
+                                XPrefs.addOnPreferenceUpdateListener(this@HookEntry)
+                                XPrefs.registerPreferenceChangeListener()
+                                BaseHook.useRemotePrefs = true
+                                xPrefsInitializedInProcess = true
+                                SecureFlagHooks.refreshFromPrefs()
+                                runCatching {
+                                    Log.i(
+                                        "NothingXpert",
+                                        "XPrefs initialized in ${lpparam.packageName} via Instrumentation.callApplicationOnCreate"
+                                    )
+                                }
+                            } catch (t: Throwable) {
+                                XposedBridge.log("NothingXpert: Failed to initialize XPrefs: $t")
+                                BaseHook.useRemotePrefs = false
+                                runCatching {
+                                    Log.e(
+                                        "NothingXpert",
+                                        "Failed to initialize XPrefs in ${lpparam.packageName}",
+                                        t
+                                    )
+                                }
                             }
                         }
                     }
@@ -141,7 +140,7 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
             runCatching {
                 Log.e(
                     "NothingXpert",
-                    "Failed to hook for XPrefs in ${lpparam.packageName} using $applicationClassName",
+                    "Failed to hook for XPrefs in ${lpparam.packageName}",
                     t
                 )
             }
@@ -165,6 +164,9 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
         if (key == FloatingWindowHooks.PREF_FLOATING_WINDOW_ENABLED ||
             key == FloatingWindowHooks.PREF_FLOATING_WINDOW_SIZE) {
             FloatingWindowHooks.refreshFromPrefs()
+        }
+        if (key == null || key == SecureFlagHooks.PREF_ALLOW_SECURE) {
+            SecureFlagHooks.refreshFromPrefs()
         }
         if (key == null || key == "pref_locked_packages") {
             AppLockHooks.lockedPackagesSnapshot = null
@@ -233,6 +235,8 @@ class HookEntry : IXposedHookLoadPackage, XPrefs.OnPreferenceUpdateListener {
         const val UNDISMISSABLE_PACKAGES = "pref_undismissable_packages"
 
         @Volatile private var initialized = false
+        @Volatile private var xPrefsInitializedInProcess = false
+        private val prefsInitLock = Any()
         @Volatile private var imeReceiverRegistered = false
         @Volatile private var imeReceiver: android.content.BroadcastReceiver? = null
         @Volatile private var imeReceiverContext: Context? = null

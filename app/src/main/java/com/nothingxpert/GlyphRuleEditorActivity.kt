@@ -231,24 +231,19 @@ class GlyphRuleEditorActivity : BaseActivity() {
             Toast.makeText(this, R.string.glyph_notif_no_zones_selected, Toast.LENGTH_SHORT).show()
             return
         }
-        val normalized = if (current.isWildcard) {
-            // Cross-app rules only make sense with explicit conversation filters.
-            current.copy(
-                filterMode = GlyphRule.FilterMode.SELECTED,
-                animation = current.animation
-            )
-        } else current
-
-        if (normalized.isWildcard && normalized.conversations.isEmpty()) {
+        if (current.isWildcard &&
+            current.filterMode == GlyphRule.FilterMode.SELECTED &&
+            current.conversations.isEmpty()
+        ) {
             Toast.makeText(this, R.string.glyph_notif_wildcard_needs_conversations, Toast.LENGTH_SHORT).show()
             return
         }
 
         val rules = GlyphRuleStore.load(prefs)
-        val updated = if (rules.any { it.id == normalized.id }) {
-            rules.map { if (it.id == normalized.id) normalized else it }
+        val updated = if (rules.any { it.id == current.id }) {
+            rules.map { if (it.id == current.id) current else it }
         } else {
-            rules + normalized
+            rules + current
         }
         GlyphRuleStore.save(prefs, updated)
         PrefsUtil.ensurePrefsAccessible(this)

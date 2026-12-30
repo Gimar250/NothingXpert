@@ -32,6 +32,7 @@ class DepthWallpaperHooks : BaseHook() {
 
     override fun install(lpparam: XC_LoadPackage.LoadPackageParam) {
         if (lpparam.packageName != SYSTEMUI_PKG) return
+        hookInstance = this
 
         hookCentralSurfaces(lpparam)
         hookBootComplete(lpparam)
@@ -744,7 +745,9 @@ class DepthWallpaperHooks : BaseHook() {
                         rendered.compress(Bitmap.CompressFormat.PNG, 100, output)
                     }
                 } finally {
-                    if (!rendered.isRecycled) {
+                    // cropBitmapToDisplay returns the input bitmap when it is already
+                    // display-sized; never recycle a bitmap owned by SystemUI.
+                    if (rendered !== bitmap && !rendered.isRecycled) {
                         rendered.recycle()
                     }
                 }
@@ -1264,6 +1267,7 @@ class DepthWallpaperHooks : BaseHook() {
         private val bgExecutor by lazy { Executors.newSingleThreadExecutor() }
         private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
         private val renderedWallpaperLock = Any()
+        @Volatile private var hookInstance: DepthWallpaperHooks? = null
 
         fun refreshFromPrefs() {
             val path = BaseHook.getPreferenceString(PREF_DEPTH_IMAGE, "")
@@ -1303,11 +1307,14 @@ class DepthWallpaperHooks : BaseHook() {
                                 if (old != null && old != resized && !old.isRecycled) {
                                     old.recycle()
                                 }
+                                hookInstance?.updateVisibility()
                             }
                         } catch (t: Throwable) {
                             XposedBridge.log("NothingXpert/DepthWallpaper: refreshFromPrefs bitmap load failed: $t")
                         }
                     }
+                } else {
+                    hookInstance?.updateVisibility()
                 }
             }
         }
